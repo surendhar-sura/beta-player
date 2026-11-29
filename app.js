@@ -24,8 +24,8 @@ const BP = {
   media: { url:'', title:'', year:'', genre:'', poster:'', type:'video',
            size:0, filename:'', isLocalDb:false, localId:null },
   screenLocked: false,
-    profile: { name:'Surendhar S', uid:'BP-777', bio:'Beta Player User', avatar:'', genre:'Action',
-             registered:true, borderStyle:'circle', borderColor:'#06b6d4', borderWidth:3 },
+  profile: { name:'SURENDHAR S', id:'2025UCS1167', uid:'7376251CS437', bio:'Beta Player Creator', avatar:'icons/avatar.png', genre:'Action',
+           registered:true, borderStyle:'circle', borderColor:'#06b6d4', borderWidth:3 },
   playlist: [],
   genreLists: {},
   libFilter: 'all',
@@ -190,13 +190,15 @@ function loadProfile() {
     console.warn('Error reading bp_profile from localStorage:', e);
   }
 
-  // Ensure default unique ID is permanently generated for every user
-  if (!BP.profile.uid || BP.profile.uid === 'BP-777' || BP.profile.uid === 'BP-USER') {
-    BP.profile.uid = generateUniqueUserId();
-    try {
-      localStorage.setItem('bp_profile', JSON.stringify(BP.profile));
-    } catch (e) {}
+  // Ensure immutable user ID is generated once and never changes
+  let immutableId = localStorage.getItem('bp_immutable_user_id');
+  if (!immutableId) {
+    immutableId = BP.profile.uid || '7376251CS437';
+    try { localStorage.setItem('bp_immutable_user_id', immutableId); } catch(e) {}
   }
+  BP.profile.uid = immutableId;
+  BP.profile.id = BP.profile.id || '2025UCS1167';
+  BP.profile.name = BP.profile.name || 'SURENDHAR S';
 
   // Restore from IndexedDB backup if available
   if (window.indexedDB) {
@@ -275,10 +277,15 @@ function submitOnboarding() {
 function applyProfileUI() {
   const p = BP.profile;
   if (!p) return;
-  if ($('avatarImg') && p.avatar) $('avatarImg').src = p.avatar;
-  if ($('avPrev') && p.avatar)    $('avPrev').src = p.avatar;
-  if ($('pName'))  $('pName').value  = p.name || 'Surendhar S';
-  if ($('pId'))    $('pId').value    = p.uid || 'BP-777';
+  const avatarSrc = p.avatar || 'icons/avatar.png';
+  if ($('avatarImg')) $('avatarImg').src = avatarSrc;
+  if ($('avatarProfileImg')) $('avatarProfileImg').src = avatarSrc;
+  if ($('profIdVal')) $('profIdVal').textContent = p.id || '2025UCS1167';
+  if ($('profUserIdVal')) $('profUserIdVal').textContent = p.uid || '7376251CS437';
+  if ($('profNameVal')) $('profNameVal').textContent = p.name || 'SURENDHAR S';
+  if ($('avPrev') && p.avatar) $('avPrev').src = avatarSrc;
+  if ($('pName'))  $('pName').value  = p.name || 'SURENDHAR S';
+  if ($('pId'))    $('pId').value    = p.uid || '7376251CS437';
   if ($('pBio'))   $('pBio').value   = p.bio || '';
   if ($('pGenre') && p.genre) $('pGenre').value = p.genre;
   if (p.borderStyle) setProfileBorder(p.borderStyle);
@@ -570,12 +577,36 @@ function addToPlaylist(item) {
   renderLibrary();
 }
 
+function showUploadProgress(pct, statusText, isComplete = false) {
+  const toast = $('uploadProgressToast');
+  if (!toast) return;
+  toast.classList.remove('hidden');
+  const bar = $('uptBarFill');
+  const title = $('uptTitle');
+  const sub = $('uptSub');
+
+  if (bar) bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+  if (isComplete) {
+    if (title) title.textContent = '✓ Upload Successfully!';
+    if (sub) sub.textContent = 'Movie saved in offline storage (100%)';
+    flash('✓ Upload Successfully! Saved offline.');
+    setTimeout(() => {
+      if (toast) toast.classList.add('hidden');
+    }, 4000);
+  } else {
+    if (title) title.textContent = statusText || 'Saving Movie to Local Storage...';
+    if (sub) sub.textContent = `${Math.round(pct)}% completed`;
+  }
+}
+
 // Load from a local File object and store locally
 async function loadFromFile(file, seekTo = 0, autoResume = false) {
   const info = guessMedia(file.name, file.type);
   const v = $('mainVideo');
   v.pause();
   if (BP.media.url && BP.media.url.startsWith('blob:')) URL.revokeObjectURL(BP.media.url);
+
+  showUploadProgress(15, `Reading "${file.name}"...`);
 
   const localId = Date.now();
   const url = URL.createObjectURL(file);
@@ -607,8 +638,10 @@ async function loadFromFile(file, seekTo = 0, autoResume = false) {
   if (info.isAudio) showMusicStudio(info.title, info.genre, info.poster);
   else { $('musicStudio').classList.add('hidden'); stopViz(); }
 
-  // Save to browser's private local IndexedDB
+  // Save to browser's private local IndexedDB with progress
+  showUploadProgress(45, `Saving "${file.name}" to offline storage...`);
   await LOCAL_DB.saveFile(localId, file);
+  showUploadProgress(100, '✓ Upload Successfully!', true);
 
   // Add to user's private local playlist
   const item = {
@@ -1015,8 +1048,8 @@ function initAudio() {
 }
 
 function setVol(val) {
-  // Volume range 0.0 to 10.0 (up to 1000% volume boost)
-  val = Math.max(0, Math.min(10, val));
+  // Volume range 0.0 to 50.0 (up to 5000% volume boost)
+  val = Math.max(0, Math.min(50, val));
   BP.a.vol = val;
   const v = $('mainVideo');
   if (v) {
@@ -1033,11 +1066,13 @@ function setVol(val) {
     } catch {}
   }
   const pct = Math.round(val * 100);
-  const fillPct = Math.min(100, (val / 10) * 100);
+  const fillPct = Math.min(100, (val / 50) * 100);
 
-  // Gradient color based on boost level (matching VLC green -> amber -> red wedge)
+  // Gradient color based on boost level
   let barColor = '#10b981'; // 0-100% Emerald
-  if (pct > 600) barColor = '#ef4444'; // 600-1000% Red
+  if (pct > 2500) barColor = '#a855f7'; // 2500-5000% Ultra Purple
+  else if (pct > 1000) barColor = '#ec4899'; // 1000-2500% Magenta
+  else if (pct > 600) barColor = '#ef4444'; // 600-1000% Red
   else if (pct > 250) barColor = '#f97316'; // 250-600% Orange
   else if (pct > 100) barColor = '#f59e0b'; // 100-250% Amber
 
@@ -1236,12 +1271,39 @@ function takeSnapshot() {
 }
 
 function setSpd(val) {
+  val = Math.max(0.25, Math.min(10, parseFloat(val) || 1));
   BP.v.speed = val;
   const v = $('mainVideo'); if (v) v.playbackRate = val;
   showHUD('⚡', val + 'x SPEED');
   if ($('speedBadge')) $('speedBadge').textContent = val + 'x Speed';
+  if ($('qspSpeedSlider')) $('qspSpeedSlider').value = val;
+  if ($('qspSpeedVal')) $('qspSpeedVal').textContent = val + 'x';
   $$('[data-spd]').forEach(b => b.classList.toggle('on', +b.dataset.spd === val));
   localStorage.setItem('bp_speed', val);
+  updateTogglesBar();
+}
+
+function setBrightness(val) {
+  val = Math.max(20, Math.min(200, parseInt(val) || 100));
+  BP.v.bright = val;
+  applyFilters();
+  if ($('slBrightM')) $('slBrightM').value = val;
+  if ($('vBright')) $('vBright').textContent = val + '%';
+  if ($('qspBrightVal')) $('qspBrightVal').textContent = val + '%';
+  showHUD('☀️', 'BRIGHTNESS: ' + val + '%');
+}
+
+function cycleBrightness() {
+  const steps = [100, 125, 150, 175, 200, 60, 80];
+  const current = BP.v.bright || 100;
+  let next = 100;
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i] === current) {
+      next = steps[(i + 1) % steps.length];
+      break;
+    }
+  }
+  setBrightness(next);
 }
 
 function setQual(q) {
@@ -1294,24 +1356,24 @@ function setMode(mode) {
   flash('📐 ' + mode.toUpperCase());
 }
 
-// Fixed Custom Frame Ratio & Zoom Scale
+// User Custom Frame Ratio & Zoom Scale (Strictly Conforming Frame Ratio)
 function setCustomRatio(w, h) {
   if (!w || !h) {
-    w = parseFloat($('cwW')?.value) || 16;
-    h = parseFloat($('cwH')?.value) || 9;
+    w = parseFloat($('cwW')?.value) || parseFloat($('qspRatioW')?.value) || 16;
+    h = parseFloat($('cwH')?.value) || parseFloat($('qspRatioH')?.value) || 9;
   }
   const v = $('mainVideo');
   if (!v) return;
 
-  v.style.width = 'auto';
-  v.style.height = 'auto';
+  v.style.width = '100%';
+  v.style.height = '100%';
   v.style.maxWidth = '100%';
   v.style.maxHeight = '100%';
   v.style.aspectRatio = `${w}/${h}`;
-  v.style.objectFit = 'contain';
+  v.style.objectFit = 'fill';
 
   try { localStorage.setItem('bp_aspect_ratio', `${w}/${h}`); } catch(e) {}
-  flash(`📐 ${w}:${h} Ratio Applied`);
+  flash(`📐 ${w}:${h} Custom Ratio Applied`);
   closeM('mScreenModes');
 }
 
@@ -1374,19 +1436,53 @@ function togglePiP() {
   else v.requestPictureInPicture().catch(() => {});
 }
 
-// ─── 3D / 4D / 5D ORBIT ───────────────────────────────────────────────────────
+// ─── 3D / 4D / 5D SENSORY DIMENSIONS ─────────────────────────────────────────
 function setDim(mode) {
   BP.v.dim = mode;
-  BP.orbit.active = ['3d', '4d', '5d'].includes(mode);
-  if ($('orbitHUD')) $('orbitHUD').classList.toggle('hidden', !BP.orbit.active);
-  applyOrbit();
-  flash(mode === 'off' ? '📺 2D' : '👓 ' + mode.toUpperCase());
+  const wrap = $('videoWrap');
+  const v = $('mainVideo');
+  if (wrap) {
+    wrap.classList.remove('mode-3d', 'mode-4d', 'mode-5d');
+  }
+  if (v) {
+    v.style.animation = '';
+  }
+
+  if (mode === '3d') {
+    if (wrap) wrap.classList.add('mode-3d');
+    BP.orbit.active = true;
+    if ($('orbitHUD')) $('orbitHUD').classList.remove('hidden');
+    applyOrbit();
+    showHUD('🌐', '3D SPATIAL ORBIT');
+  } else if (mode === '4d') {
+    if (wrap) wrap.classList.add('mode-4d');
+    BP.orbit.active = false;
+    if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
+    if (v) v.style.transform = '';
+    showHUD('✨', '4D SENSORY WAVE ACTIVE');
+  } else if (mode === '5d') {
+    if (wrap) wrap.classList.add('mode-5d');
+    BP.orbit.active = false;
+    if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
+    if (v) v.style.transform = '';
+    showHUD('🌀', '5D COSMIC VORTEX ACTIVE');
+  } else {
+    // 2D Normal
+    BP.v.dim = 'off';
+    BP.orbit.active = false;
+    if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
+    if (v) {
+      v.style.transform = '';
+      v.style.animation = '';
+    }
+    showHUD('📺', '2D NORMAL STUDIO');
+  }
   updateTogglesBar();
 }
 
 function applyOrbit() {
   const v = $('mainVideo'); if (!v) return;
-  if (BP.v.dim === 'off') { v.style.transform = ''; return; }
+  if (BP.v.dim !== '3d') return;
   v.style.transform = `perspective(${BP.v.curv}px) rotateX(${BP.v.rx}deg) rotateY(${BP.v.ry}deg) rotateZ(${BP.v.rz}deg)`;
   if ($('oPitch')) $('oPitch').textContent = Math.round(BP.v.rx);
   if ($('oYaw'))   $('oYaw').textContent   = Math.round(BP.v.ry);
@@ -1888,6 +1984,120 @@ function applySubStyle() {
   });
 }
 
+// ─── SUBTITLE DRAGGING & POSITIONING (Mouse & Touchpad Support) ───────────────
+function setupSubtitleDrag() {
+  const box = $('subBox');
+  const wrap = $('videoWrap');
+  if (!box || !wrap) return;
+
+  let isDragging = false;
+
+  loadSubtitlePosition();
+
+  const onPointerDown = e => {
+    if (e.type === 'mousedown' && e.button !== 0) return;
+    isDragging = true;
+    box.classList.add('sub-dragging');
+    e.stopPropagation();
+  };
+
+  const onPointerMove = e => {
+    if (!isDragging) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const wrapRect = wrap.getBoundingClientRect();
+    if (!wrapRect.width || !wrapRect.height) return;
+
+    let pctX = ((clientX - wrapRect.left) / wrapRect.width) * 100;
+    let pctY = ((clientY - wrapRect.top) / wrapRect.height) * 100;
+
+    pctX = Math.max(8, Math.min(92, pctX));
+    pctY = Math.max(5, Math.min(95, pctY));
+
+    setSubCustomPos(pctX, pctY);
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const onPointerUp = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    box.classList.remove('sub-dragging');
+    saveSubtitlePosition();
+  };
+
+  box.addEventListener('mousedown', onPointerDown);
+  box.addEventListener('touchstart', onPointerDown, { passive: false });
+  window.addEventListener('mousemove', onPointerMove, { passive: false });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
+  window.addEventListener('mouseup', onPointerUp);
+  window.addEventListener('touchend', onPointerUp);
+
+  box.addEventListener('dblclick', e => {
+    e.stopPropagation();
+    resetSubPosition();
+  });
+}
+
+function setSubCustomPos(pctX, pctY) {
+  const overlay = $('subOverlay');
+  if (!overlay) return;
+  overlay.style.setProperty('--sub-left', pctX + '%');
+  overlay.style.setProperty('--sub-top', pctY + '%');
+  overlay.style.setProperty('--sub-bottom', 'auto');
+  overlay.style.setProperty('--sub-transform', 'translate(-50%, -50%)');
+  BP.s.posX = pctX;
+  BP.s.posY = pctY;
+}
+
+function saveSubtitlePosition() {
+  if (BP.s.posX !== undefined && BP.s.posY !== undefined) {
+    try {
+      localStorage.setItem('bp_sub_pos', JSON.stringify({ x: BP.s.posX, y: BP.s.posY }));
+    } catch(e) {}
+  }
+}
+
+function loadSubtitlePosition() {
+  try {
+    const raw = localStorage.getItem('bp_sub_pos');
+    if (raw) {
+      const pos = JSON.parse(raw);
+      if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+        setSubCustomPos(pos.x, pos.y);
+        return;
+      }
+    }
+  } catch(e) {}
+  resetSubPosition(false);
+}
+
+function setSubPosition(pos) {
+  if (pos === 'top') {
+    setSubCustomPos(50, 10);
+  } else if (pos === 'middle') {
+    setSubCustomPos(50, 50);
+  } else {
+    // bottom
+    setSubCustomPos(50, 88);
+  }
+  saveSubtitlePosition();
+  flash(`💬 Subtitle: ${pos.toUpperCase()}`);
+}
+
+function resetSubPosition(showFlash = true) {
+  const overlay = $('subOverlay');
+  if (!overlay) return;
+  overlay.style.removeProperty('--sub-top');
+  overlay.style.removeProperty('--sub-bottom');
+  overlay.style.removeProperty('--sub-left');
+  overlay.style.removeProperty('--sub-transform');
+  BP.s.posX = 50;
+  BP.s.posY = 88;
+  try { localStorage.removeItem('bp_sub_pos'); } catch(e) {}
+  if (showFlash) flash('🔄 Subtitle Position Reset');
+}
+
 function toggleSubPanel() { const p = $('subQuickPanel'); if (p) p.classList.toggle('hidden'); }
 function hideSubPanel()   { const p = $('subQuickPanel'); if (p) p.classList.add('hidden'); }
 
@@ -1974,26 +2184,61 @@ function setFrameStyle(style) {
   saveAppearance();
 }
 
+const FRAME_STYLE_CLASSES = [
+  'frame-glow', 'frame-solid', 'frame-dashed', 'frame-double',
+  'frame-thick', 'frame-cyber', 'frame-chroma', 'frame-glass',
+  'frame-gold', 'frame-fire', 'frame-groove', 'frame-ambient', 'frame-none'
+];
+
 function applyFrameStyle(style) {
   const v = $('mainVideo'); if (!v) return;
-  v.classList.remove('has-frame');
-  const fc = getComputedStyle(document.documentElement).getPropertyValue('--frame-color').trim() || '#06b6d4';
-  const styles = {
-    'glow':   `0 0 0 2px ${fc}, 0 0 24px color-mix(in srgb, ${fc} 40%, transparent)`,
-    'solid':  `0 0 0 2px ${fc}`,
-    'dashed': 'none',
-    'double': `0 0 0 2px ${fc}, 0 0 0 5px transparent, 0 0 0 7px ${fc}`,
-    'thick':  `0 0 0 5px ${fc}`,
-    'none':   'none'
-  };
-  v.style.boxShadow = styles[style] || 'none';
-  if (style === 'dashed') {
-    v.style.outline = `2px dashed ${fc}`;
-    v.style.outlineOffset = '4px';
-  } else {
-    v.style.outline = '';
-    v.style.outlineOffset = '';
+  FRAME_STYLE_CLASSES.forEach(cls => v.classList.remove(cls));
+  v.style.boxShadow = '';
+  v.style.outline = '';
+  v.style.outlineOffset = '';
+
+  const cls = 'frame-' + (style || 'glow');
+  v.classList.add(cls);
+}
+
+function setFrameRadius(r) {
+  r = parseInt(r) || 0;
+  BP.v.frameRadius = r;
+  document.documentElement.style.setProperty('--frame-radius', r + 'px');
+  const v = $('mainVideo');
+  if (v) v.style.borderRadius = r + 'px';
+  if ($('frameRadiusSlider')) $('frameRadiusSlider').value = r;
+  if ($('frameRadiusVal')) $('frameRadiusVal').textContent = r + 'px';
+  saveAppearance();
+}
+
+function setFrameWidth(w) {
+  w = parseInt(w) || 2;
+  BP.v.frameWidth = w;
+  document.documentElement.style.setProperty('--frame-width', w + 'px');
+  if ($('frameWidthSlider')) $('frameWidthSlider').value = w;
+  if ($('frameWidthVal')) $('frameWidthVal').textContent = w + 'px';
+  saveAppearance();
+}
+
+function setFrameGlow(g) {
+  g = parseInt(g) || 24;
+  BP.v.frameGlow = g;
+  document.documentElement.style.setProperty('--frame-glow', g + 'px');
+  if ($('frameGlowSlider')) $('frameGlowSlider').value = g;
+  if ($('frameGlowVal')) $('frameGlowVal').textContent = g + 'px';
+  saveAppearance();
+}
+
+function applyColorCombo(ac, ac2, fc, bg) {
+  setAccentColor(ac);
+  setAccent2Color(ac2);
+  setFrameColor(fc || ac);
+  if (bg) {
+    document.documentElement.style.setProperty('--bg', bg);
+    document.documentElement.style.setProperty('--bg2', bg);
   }
+  flash(`🎨 Combination Theme Applied`);
 }
 
 function hexToRgba(hex, alpha) {
@@ -2563,7 +2808,7 @@ function setupKeyboard() {
       case 'ArrowRight': e.preventDefault(); seekBy(+10); break;
       case 'KeyL': e.preventDefault(); toggleScreenLock(); break;
       case 'Backslash': e.preventDefault(); toggleSidebar(); break;
-      case 'ArrowUp':    e.preventDefault(); setVol(Math.min(10, +(BP.a.vol + 0.1).toFixed(2))); showHUD('🔊', Math.round(BP.a.vol * 100) + (BP.a.vol > 1 ? '% BOOST' : '%')); break;
+      case 'ArrowUp':    e.preventDefault(); setVol(Math.min(50, +(BP.a.vol + 0.1).toFixed(2))); showHUD('🔊', Math.round(BP.a.vol * 100) + (BP.a.vol > 1 ? '% BOOST' : '%')); break;
       case 'ArrowDown':  e.preventDefault(); setVol(Math.max(0, +(BP.a.vol - 0.1).toFixed(2))); showHUD('🔉', Math.round(BP.a.vol * 100) + '%'); break;
       case 'KeyM': e.preventDefault(); toggleMute(); break;
       case 'KeyF': e.preventDefault(); toggleFullscreen(); break;
@@ -2573,7 +2818,10 @@ function setupKeyboard() {
       case 'KeyP': e.preventDefault(); togglePlaylistPanel(); break;
       case 'KeyA': e.preventDefault(); openM('mAudio'); break;
       case 'KeyI': e.preventDefault(); openM('mInspector'); break;
-      case 'KeyB': e.preventDefault(); openM('mBackup'); break;
+      case 'KeyB':
+        if (e.shiftKey) { e.preventDefault(); cycleBrightness(); }
+        else { e.preventDefault(); openM('mBackup'); }
+        break;
       case 'KeyX': e.preventDefault(); openM('mClip'); break;
       case 'KeyG': e.preventDefault(); openM('mAppearance'); break;
       case 'KeyQ': e.preventDefault(); openM('m3D'); break;
@@ -2585,7 +2833,7 @@ function setupKeyboard() {
       case 'Comma': e.preventDefault(); stepFrame(-1); break;
       case 'Period': e.preventDefault(); stepFrame(1); break;
       case 'BracketLeft':  e.preventDefault(); setSpd(Math.max(0.25, +(BP.v.speed - 0.25).toFixed(2))); break;
-      case 'BracketRight': e.preventDefault(); setSpd(Math.min(6, +(BP.v.speed + 0.25).toFixed(2))); break;
+      case 'BracketRight': e.preventDefault(); setSpd(Math.min(10, +(BP.v.speed + 0.25).toFixed(2))); break;
       case 'Digit1': e.preventDefault(); setSpd(1); break;
       case 'Digit2': e.preventDefault(); setSpd(2); break;
       case 'Digit3': e.preventDefault(); setSpd(0.5); break;
@@ -2693,6 +2941,7 @@ async function boot() {
   setupClickOverlay();
   setupAutoHideControls();
   applySubStyle();
+  setupSubtitleDrag();
   buildShapes();
 
   setupContextMenu();

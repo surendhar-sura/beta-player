@@ -88,7 +88,7 @@
         <span class="hdr-btn-label">Sidebar</span>
       </button>
       <a class="hdr-logo" href="#" onclick="return false">
-        <div class="hdr-logo-icon">β</div>
+        <img src="icons/icon.svg" class="hdr-logo-icon" alt="Beta Player Logo" style="width:28px;height:28px;border-radius:7px;object-fit:cover;box-shadow:0 0 10px var(--ac-glow)">
         <div>
           <div class="hdr-logo-text">BETA PLAYER</div>
           <div class="hdr-logo-sub">BY SURENDHAR S</div>
@@ -136,7 +136,7 @@
 
       <!-- Avatar -->
       <div class="hdr-avatar" onclick="openM('mProfile')" title="My Profile">
-        <img id="avatarImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='36' r='24' fill='%2306b6d4'/%3E%3Ccircle cx='50' cy='96' r='34' fill='%2306b6d4'/%3E%3C/svg%3E" alt="Avatar">
+        <img id="avatarImg" src="icons/avatar.png" alt="Avatar">
       </div>
     </div>
   </header>
@@ -149,11 +149,15 @@
     <button id="tgSubs" class="tg-btn" onclick="toggleSubs()" title="Subtitles"><span class="tg-dot"></span>SUBS</button>
     <button id="tgMute" class="tg-btn" onclick="toggleMute()" title="Mute"><span class="tg-dot"></span>MUTE</button>
     <button id="tgHp" class="tg-btn" onclick="toggleAudioMode()" title="Headphones"><span class="tg-dot"></span>🎧 HP</button>
+    <button id="tgBright" class="tg-btn" onclick="cycleBrightness()" title="Brightness Toggle"><span class="tg-dot" style="background:#fbbf24"></span>☀️ BRIGHT</button>
     <button id="tg3D" class="tg-btn" onclick="setDim(BP.v.dim==='off'?'3d':'off')" title="3D Mode"><span class="tg-dot"></span>3D</button>
     <div class="tg-sep"></div>
+    <button class="tg-btn" onclick="setSpd(0.5)"><span class="tg-dot" style="background:#38bdf8"></span>0.5x</button>
     <button class="tg-btn" onclick="setSpd(1)" title="Reset speed"><span class="tg-dot" style="background:var(--ac)"></span>1x SPD</button>
     <button class="tg-btn" onclick="setSpd(1.5)"><span class="tg-dot" style="background:#fbbf24"></span>1.5x</button>
     <button class="tg-btn" onclick="setSpd(2)"><span class="tg-dot" style="background:#f97316"></span>2x</button>
+    <button class="tg-btn" onclick="setSpd(5)"><span class="tg-dot" style="background:#ec4899"></span>5x</button>
+    <button class="tg-btn" onclick="setSpd(10)"><span class="tg-dot" style="background:#ef4444"></span>10x 🔥</button>
     <div class="tg-sep"></div>
     <button class="tg-btn" onclick="setMode('fit')"><span class="tg-dot"></span>FIT</button>
     <button class="tg-btn" onclick="setMode('theater')"><span class="tg-dot"></span>THEATER</button>
@@ -196,6 +200,20 @@
       <div id="videoWrap">
         <!-- Click overlay (handles play/pause including touchpad) -->
         <div id="clickOverlay" ondblclick="toggleFullscreen()"></div>
+
+        <!-- Floating Upload & Save Progress Corner Toast -->
+        <div id="uploadProgressToast" class="upload-progress-toast hidden">
+          <div class="upt-header">
+            <span class="upt-icon">💾</span>
+            <div class="upt-info">
+              <div id="uptTitle" class="upt-title">Saving Movie to Local Storage...</div>
+              <div id="uptSub" class="upt-sub">0% completed</div>
+            </div>
+          </div>
+          <div class="upt-bar-track">
+            <div id="uptBarFill" class="upt-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
 
         <!-- Main video -->
         <video id="mainVideo" playsinline preload="auto"
@@ -289,16 +307,28 @@
             <button class="qsp-close" onclick="toggleQuickSettings()">✕</button>
           </div>
           <div class="qsp-body">
-            <!-- Playback Speed -->
+            <!-- Playback Speed (0.25x - 10x) -->
             <div class="qsp-group">
-              <div class="qsp-title">⚡ Playback Speed</div>
+              <div class="qsp-title">⚡ Playback Speed (0.25x – 10x)</div>
               <div class="qsp-row">
+                <button class="qsp-chip" onclick="setSpd(0.25)">0.25x</button>
                 <button class="qsp-chip" onclick="setSpd(0.5)">0.5x</button>
                 <button class="qsp-chip" onclick="setSpd(0.75)">0.75x</button>
                 <button class="qsp-chip active" id="spd1Chip" onclick="setSpd(1)">1x Normal</button>
                 <button class="qsp-chip" onclick="setSpd(1.25)">1.25x</button>
                 <button class="qsp-chip" onclick="setSpd(1.5)">1.5x</button>
-                <button class="qsp-chip" onclick="setSpd(2)">2x Fast</button>
+                <button class="qsp-chip" onclick="setSpd(2)">2x</button>
+                <button class="qsp-chip" onclick="setSpd(3)">3x</button>
+                <button class="qsp-chip" onclick="setSpd(5)">5x</button>
+                <button class="qsp-chip" onclick="setSpd(7.5)">7.5x</button>
+                <button class="qsp-chip" onclick="setSpd(10)">10x 🔥</button>
+              </div>
+              <div style="margin-top:6px">
+                <label style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px">
+                  <span>Custom Speed Slider</span>
+                  <span id="qspSpeedVal" style="font-family:var(--mono);color:var(--ac);font-weight:700">1x</span>
+                </label>
+                <input type="range" id="qspSpeedSlider" min="0.25" max="10" step="0.25" value="1" style="width:100%" oninput="setSpd(parseFloat(this.value))">
               </div>
             </div>
 
@@ -333,16 +363,18 @@
               </div>
             </div>
 
-            <!-- Audio Boost & Modes (Up to 1000%) -->
+            <!-- Audio Boost & Modes (Up to 5000%) -->
             <div class="qsp-group">
-              <div class="qsp-title">🎧 Audio Engine & 1000% Boost</div>
+              <div class="qsp-title">🎧 Audio Engine & 5000% Boost</div>
               <div class="qsp-row">
                 <button class="qsp-chip" onclick="setAudioMode('normal')">🔈 Normal</button>
                 <button class="qsp-chip" onclick="setAudioMode('headphones')">🎧 Headphones Surround</button>
                 <button class="qsp-chip" onclick="setVol(1)">100% Vol</button>
                 <button class="qsp-chip" onclick="setVol(2)">200% Vol</button>
                 <button class="qsp-chip" onclick="setVol(5)">500% Boost</button>
-                <button class="qsp-chip" onclick="setVol(10)">🚀 1000% Max Boost</button>
+                <button class="qsp-chip" onclick="setVol(10)">1000% Boost</button>
+                <button class="qsp-chip" onclick="setVol(25)">2500% Boost</button>
+                <button class="qsp-chip" onclick="setVol(50)">🔥 5000% Ultra Boost</button>
               </div>
             </div>
 
@@ -415,6 +447,11 @@
             ⚙️
           </button>
 
+          <!-- Brightness Button (☀️) -->
+          <button class="cb" id="btnBrightness" onclick="cycleBrightness()" title="Brightness Toggle (Shift+B / ☀️)">
+            ☀️
+          </button>
+
           <!-- Lock Screen Trigger (🔒) -->
           <button class="cb" id="btnLock" onclick="toggleScreenLock()" title="Lock Screen (L)">
             🔒
@@ -422,13 +459,13 @@
 
           <div class="cs"></div>
 
-          <!-- Volume (speaker icon + slider up to 1000%) -->
+          <!-- Volume (speaker icon + slider up to 5000%) -->
           <button class="cb" id="btnMute" onclick="toggleMute()" title="Mute (M)">
             <span id="muteIcon">🔊</span>
           </button>
           <div class="vol-wrap">
-            <input type="range" id="volSlider" min="0" max="10" step="0.05" value="1"
-              oninput="setVol(parseFloat(this.value))" title="Volume & Boost (0-1000%)">
+            <input type="range" id="volSlider" min="0" max="50" step="0.1" value="1"
+              oninput="setVol(parseFloat(this.value))" title="Volume & Ultra Boost (0-5000%)">
             <span id="volPct">100%</span>
           </div>
 
@@ -558,24 +595,43 @@
   </div>
 </div>
 
-<!-- 3D/4D/5D -->
+<!-- 3D/4D/5D Orbit & Sensory Studio -->
 <div id="m3D" class="modal-back hidden" onclick="onBdClick(event,'m3D')">
-  <div class="modal">
-    <div class="modal-hdr"><span class="mh-icon">🌐</span><h3>3D / 4D / 5D Orbit Studio</h3><button class="modal-x" onclick="closeM('m3D')">✕</button></div>
-    <div class="modal-body">
-      <p style="font-size:12px;color:var(--text2)">Rotate the screen in 3D space. While in Orbit mode, drag on the video with your mouse to control direction.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" onclick="setDim('off')">📺 2D Normal</button>
-        <button class="btn" onclick="setDim('3d')">🌐 3D Orbit</button>
-        <button class="btn" onclick="setDim('4d')">✨ 4D Wave</button>
-        <button class="btn" onclick="setDim('5d')">🌀 5D Vortex</button>
+  <div class="modal modal-lg" style="max-width:540px">
+    <div class="modal-hdr"><span class="mh-icon">🌐</span><h3>3D / 4D / 5D Orbit &amp; Sensory Studio</h3><button class="modal-x" onclick="closeM('m3D')">✕</button></div>
+    <div class="modal-body" style="padding:18px">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:14px">Choose your dimension. Each mode provides a completely different sensory visual experience:</p>
+      
+      <!-- 4 Distinct Dimension Cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <div class="spm-card" onclick="setDim('off')" style="cursor:pointer;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:20px;margin-bottom:4px">📺</div>
+          <div style="font-weight:700;font-size:13px;color:var(--text)">2D Normal</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Flat studio screen. Zero distortion.</div>
+        </div>
+        <div class="spm-card" onclick="setDim('3d')" style="cursor:pointer;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:20px;margin-bottom:4px">🌐</div>
+          <div style="font-weight:700;font-size:13px;color:var(--ac)">3D Spatial Orbit</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Interactive mouse/touch 3D perspective depth.</div>
+        </div>
+        <div class="spm-card" onclick="setDim('4d')" style="cursor:pointer;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:20px;margin-bottom:4px">✨</div>
+          <div style="font-weight:700;font-size:13px;color:#fbbf24">4D Sensory Wave</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Rhythmic undulating fluid wave with time ripple.</div>
+        </div>
+        <div class="spm-card" onclick="setDim('5d')" style="cursor:pointer;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:20px;margin-bottom:4px">🌀</div>
+          <div style="font-weight:700;font-size:13px;color:#ec4899">5D Cosmic Vortex</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Hyper-dimensional warp tunnel &amp; event horizon.</div>
+        </div>
       </div>
-      <div class="sec">Manual Degree Control</div>
+
+      <div class="sec">Manual Degree &amp; Curvature Control</div>
       <div class="sg"><label>Pitch (X)</label><input type="range" id="slPitch" min="-180" max="180" value="0" oninput="BP.v.rx=+this.value;applyOrbit();document.getElementById('sPitch').textContent=this.value+'°';document.getElementById('oPitch').textContent=this.value"><span class="sg-val"><span id="sPitch">0</span>°</span></div>
       <div class="sg"><label>Yaw (Y)</label><input type="range" id="slYaw" min="-180" max="180" value="0" oninput="BP.v.ry=+this.value;applyOrbit();document.getElementById('sYaw').textContent=this.value+'°';document.getElementById('oYaw').textContent=this.value"><span class="sg-val"><span id="sYaw">0</span>°</span></div>
       <div class="sg"><label>Roll (Z)</label><input type="range" id="slRoll" min="-180" max="180" value="0" oninput="BP.v.rz=+this.value;applyOrbit();document.getElementById('sRoll').textContent=this.value+'°';document.getElementById('oRoll').textContent=this.value"><span class="sg-val"><span id="sRoll">0</span>°</span></div>
-      <div class="sg"><label>Curvature</label><input type="range" id="slCurv" min="400" max="4000" value="1200" oninput="BP.v.curv=+this.value;applyOrbit()"><span class="sg-val" id="sCurv">1200</span></div>
-      <button class="btn" onclick="reset3D()">🔄 Reset All</button>
+      <div class="sg"><label>Curvature Depth</label><input type="range" id="slCurv" min="400" max="4000" value="1200" oninput="BP.v.curv=+this.value;applyOrbit()"><span class="sg-val" id="sCurv">1200</span></div>
+      <button class="btn" onclick="reset3D()" style="margin-top:8px">🔄 Reset All Degrees</button>
     </div>
   </div>
 </div>
@@ -593,15 +649,16 @@
     <div class="modal-body">
       <div id="atVolume" class="m-pane on">
         <div class="vol-big" id="volBig">100%</div>
-        <input type="range" id="volBigSlider" min="0" max="10" step="0.05" value="1" style="width:100%"
+        <input type="range" id="volBigSlider" min="0" max="50" step="0.1" value="1" style="width:100%"
           oninput="setVol(parseFloat(this.value))">
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button class="btn" onclick="setVol(0.5)">50%</button>
           <button class="btn" onclick="setVol(1)">100%</button>
           <button class="btn" onclick="setVol(2)">200%</button>
-          <button class="btn" onclick="setVol(3)">300%</button>
           <button class="btn" onclick="setVol(5)">500%</button>
-          <button class="btn btn-p" onclick="setVol(10)">1000% 🔥</button>
+          <button class="btn" onclick="setVol(10)">1000%</button>
+          <button class="btn" onclick="setVol(25)">2500% 🚀</button>
+          <button class="btn btn-p" onclick="setVol(50)">5000% 🔥 Ultra</button>
         </div>
       </div>
       <div id="atMode" class="m-pane">
@@ -666,10 +723,18 @@
         </div>
       </div>
       <div id="stStyle" class="m-pane">
+        <div class="sec">Subtitle Screen Position &amp; Dragging</div>
+        <p style="font-size:12px;color:var(--text2)">Drag subtitles directly on the movie screen using your mouse or touch pad to place them anywhere. Or choose presets:</p>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+          <button class="btn" onclick="setSubPosition('bottom')">⬇ Bottom (Default)</button>
+          <button class="btn" onclick="setSubPosition('middle')">⏹ Middle Center</button>
+          <button class="btn" onclick="setSubPosition('top')">⬆ Top Screen</button>
+          <button class="btn" onclick="resetSubPosition()">🔄 Reset Position</button>
+        </div>
         <div class="sg"><label>Font Size</label><input type="range" id="slSubSize" min="12" max="72" value="24" oninput="BP.s.size=+this.value;applySubStyle();document.getElementById('vSubSize').textContent=this.value+'px'"><span class="sg-val" id="vSubSize">24px</span></div>
         <div class="sg"><label>Opacity</label><input type="range" id="slSubOp" min="0" max="1" step="0.05" value="0.85" oninput="BP.s.opacity=+this.value;applySubStyle();document.getElementById('vSubOp').textContent=Math.round(+this.value*100)+'%'"><span class="sg-val" id="vSubOp">85%</span></div>
         <div class="sg"><label>Offset (s)</label><input type="range" id="slSubOff" min="-10" max="10" step="0.1" value="0" oninput="BP.s.offset=+this.value;document.getElementById('vSubOff').textContent=(+this.value>0?'+':'')+this.value+'s'"><span class="sg-val" id="vSubOff">0s</span></div>
-        <div style="display:flex;gap:8px"><button class="btn btn-p" onclick="toggleSubs()">Toggle Subtitles</button><button class="btn" onclick="clearSubs()">Clear File</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-p" onclick="toggleSubs()">Toggle Subtitles</button><button class="btn" onclick="clearSubs()">Clear File</button></div>
       </div>
       <div id="stInbuild" class="m-pane">
         <div class="sec">In-built Subtitle Tracks (from Movie File)</div>
@@ -826,6 +891,108 @@
           <button class="theme-btn" onclick="applyTheme('#7bed9f','#2ed573','#031008')"><div class="t-dot" style="background:#7bed9f"></div>Fresh Green</button>
           <button class="theme-btn" onclick="applyTheme('#70a1ff','#1e90ff','#020510')"><div class="t-dot" style="background:#70a1ff"></div>Denim</button>
         </div>
+
+        <!-- Curated Variety of Combination Colors (24 Curated Palettes) -->
+        <div class="sec" style="margin-top: 18px">🎨 Curated Combination Colors (24 Varieties)</div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Harmonized color duos and trios combining Accent, Glow, Frame, and Dark Background in one click:</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(170px, 1fr));gap:10px">
+          <div class="theme-btn" onclick="applyColorCombo('#06b6d4','#ec4899','#06b6d4','#05070d')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#06b6d4"></div><div class="t-dot" style="background:#ec4899"></div></div>
+            <span style="font-size:11px;font-weight:600">Cyberpunk Neon</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#f97316','#8b5cf6','#f97316','#08040a')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#f97316"></div><div class="t-dot" style="background:#8b5cf6"></div></div>
+            <span style="font-size:11px;font-weight:600">Sunset Horizon</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#10b981','#06b6d4','#10b981','#030c0a')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#10b981"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Ocean Aurora</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#fbbf24','#ef4444','#fbbf24','#0a0503')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#fbbf24"></div><div class="t-dot" style="background:#ef4444"></div></div>
+            <span style="font-size:11px;font-weight:600">Fire &amp; Gold</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#818cf8','#ec4899','#818cf8','#060512')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#818cf8"></div><div class="t-dot" style="background:#ec4899"></div></div>
+            <span style="font-size:11px;font-weight:600">Galaxy Nebula</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#00ff41','#06b6d4','#00ff41','#020a04')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#00ff41"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Matrix Cyan</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#38bdf8','#f43f5e','#38bdf8','#040910')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#38bdf8"></div><div class="t-dot" style="background:#f43f5e"></div></div>
+            <span style="font-size:11px;font-weight:600">Miami Vice</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#a855f7','#06b6d4','#a855f7','#07030e')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#a855f7"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Vaporwave Synth</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#f59e0b','#10b981','#f59e0b','#0a0802')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#f59e0b"></div><div class="t-dot" style="background:#10b981"></div></div>
+            <span style="font-size:11px;font-weight:600">Amber Forest</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#ef4444','#38bdf8','#ef4444','#0a0406')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#ef4444"></div><div class="t-dot" style="background:#38bdf8"></div></div>
+            <span style="font-size:11px;font-weight:600">Ice &amp; Fire</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#ec4899','#a855f7','#ec4899','#0c0209')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#ec4899"></div><div class="t-dot" style="background:#a855f7"></div></div>
+            <span style="font-size:11px;font-weight:600">Cosmic Orchid</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#fbbf24','#6366f1','#fbbf24','#09060b')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#fbbf24"></div><div class="t-dot" style="background:#6366f1"></div></div>
+            <span style="font-size:11px;font-weight:600">Royal Gold</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#a3e635','#ec4899','#a3e635','#050901')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#a3e635"></div><div class="t-dot" style="background:#ec4899"></div></div>
+            <span style="font-size:11px;font-weight:600">Acid Lime Punch</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#14b8a6','#f97316','#14b8a6','#020a09')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#14b8a6"></div><div class="t-dot" style="background:#f97316"></div></div>
+            <span style="font-size:11px;font-weight:600">Teal Coral</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#f43f5e','#fbbf24','#f43f5e','#0a0305')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#f43f5e"></div><div class="t-dot" style="background:#fbbf24"></div></div>
+            <span style="font-size:11px;font-weight:600">Ruby Sunrise</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#6366f1','#10b981','#6366f1','#04040e')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#6366f1"></div><div class="t-dot" style="background:#10b981"></div></div>
+            <span style="font-size:11px;font-weight:600">Deep Indigo Mint</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#06b6d4','#eab308','#06b6d4','#020a0e')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#06b6d4"></div><div class="t-dot" style="background:#eab308"></div></div>
+            <span style="font-size:11px;font-weight:600">Solar Cyan</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#c084fc','#38bdf8','#c084fc','#07040f')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#c084fc"></div><div class="t-dot" style="background:#38bdf8"></div></div>
+            <span style="font-size:11px;font-weight:600">Lavender Sky</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#e11d48','#00ff41','#e11d48','#0a0204')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#e11d48"></div><div class="t-dot" style="background:#00ff41"></div></div>
+            <span style="font-size:11px;font-weight:600">Neon Watermelon</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#0284c7','#f59e0b','#0284c7','#02070e')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#0284c7"></div><div class="t-dot" style="background:#f59e0b"></div></div>
+            <span style="font-size:11px;font-weight:600">Cobalt Amber</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#d946ef','#06b6d4','#d946ef','#0b020d')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#d946ef"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Tokyo Cyber</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#84cc16','#06b6d4','#84cc16','#040801')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#84cc16"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Electric Kiwi</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#ffffff','#06b6d4','#ffffff','#050505')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#ffffff"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Diamond Arctic</span>
+          </div>
+          <div class="theme-btn" onclick="applyColorCombo('#f97316','#06b6d4','#f97316','#080402')" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <div style="display:flex;gap:3px"><div class="t-dot" style="background:#f97316"></div><div class="t-dot" style="background:#06b6d4"></div></div>
+            <span style="font-size:11px;font-weight:600">Cinema Copper</span>
+          </div>
+        </div>
       </div>
 
       <!-- Accent color -->
@@ -855,31 +1022,79 @@
         </div>
       </div>
 
-      <!-- Frame color (SEPARATE from accent) -->
+      <!-- Frame color & Design (SEPARATE from accent) -->
       <div id="apFrame" class="m-pane">
         <div class="sec">Video Frame Border Color — independent from accent</div>
         <p style="font-size:12px;color:var(--text2)">The colored border/glow around your video screen. Pick any color you want independently from the accent color.</p>
-        <div style="display:flex;align-items:center;gap:14px">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
           <div class="color-preview" id="frameColorPreview" style="background:var(--frame-color)"></div>
           <input type="color" id="frameColorPicker" value="#06b6d4" oninput="setFrameColor(this.value)">
           <span style="font-family:var(--mono);font-size:13px" id="frameColorHex">#06b6d4</span>
         </div>
-        <div class="sec">Frame Style</div>
-        <div class="g3">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+          <button class="btn" onclick="setFrameColor('#06b6d4')">Cyan</button>
+          <button class="btn" onclick="setFrameColor('#10b981')">Emerald</button>
+          <button class="btn" onclick="setFrameColor('#a855f7')">Purple</button>
+          <button class="btn" onclick="setFrameColor('#ef4444')">Crimson</button>
+          <button class="btn" onclick="setFrameColor('#fbbf24')">Gold</button>
+          <button class="btn" onclick="setFrameColor('#f472b6')">Rose</button>
+          <button class="btn" onclick="setFrameColor('#38bdf8')">Electric</button>
+          <button class="btn" onclick="setFrameColor('#ffffff')">White</button>
+        </div>
+
+        <!-- Frame Styles (12 Designs) -->
+        <div class="sec">Frame Style &amp; Design (12 Styles)</div>
+        <div class="g3" style="margin-bottom:16px">
           <button class="btn" onclick="setFrameStyle('glow')">🌟 Neon Glow</button>
+          <button class="btn" onclick="setFrameStyle('cyber')">⚡ Cyber Pulse</button>
           <button class="btn" onclick="setFrameStyle('solid')">▪ Solid Border</button>
-          <button class="btn" onclick="setFrameStyle('dashed')">➿ Dashed</button>
+          <button class="btn" onclick="setFrameStyle('dashed')">➿ Dashed Tech</button>
           <button class="btn" onclick="setFrameStyle('double')">🔲 Double Line</button>
-          <button class="btn" onclick="setFrameStyle('thick')">█ Thick Solid</button>
+          <button class="btn" onclick="setFrameStyle('thick')">█ Thick Studio</button>
+          <button class="btn" onclick="setFrameStyle('chroma')">🌈 Chroma RGB</button>
+          <button class="btn" onclick="setFrameStyle('glass')">🔮 Glass Frost</button>
+          <button class="btn" onclick="setFrameStyle('gold')">✨ Gold Luxury</button>
+          <button class="btn" onclick="setFrameStyle('fire')">🔥 Fire Ember</button>
+          <button class="btn" onclick="setFrameStyle('groove')">💎 Diamond 3D</button>
+          <button class="btn" onclick="setFrameStyle('ambient')">🌌 Ambient Wide</button>
           <button class="btn" onclick="setFrameStyle('none')">✕ No Frame</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
-          <button class="btn" onclick="setFrameColor('#06b6d4')">Cyan</button>
-          <button class="btn" onclick="setFrameColor('#ffffff')">White</button>
-          <button class="btn" onclick="setFrameColor('#ef4444')">Red</button>
-          <button class="btn" onclick="setFrameColor('#fbbf24')">Gold</button>
-          <button class="btn" onclick="setFrameColor('#10b981')">Green</button>
-          <button class="btn" onclick="setFrameColor('#f472b6')">Pink</button>
+
+        <!-- Frame Radius (Corner Rounding) -->
+        <div class="sec">Frame Corner Radius</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <button class="btn" onclick="setFrameRadius(0)">Sharp (0px)</button>
+          <button class="btn" onclick="setFrameRadius(8)">Soft (8px)</button>
+          <button class="btn" onclick="setFrameRadius(16)">Curved (16px)</button>
+          <button class="btn" onclick="setFrameRadius(24)">Round (24px)</button>
+          <button class="btn" onclick="setFrameRadius(36)">Ultra (36px)</button>
+          <button class="btn" onclick="setFrameRadius(48)">Cinema Pill (48px)</button>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+            <span>Custom Corner Radius</span>
+            <span id="frameRadiusVal" style="font-family:var(--mono);color:var(--ac);font-weight:700">0px</span>
+          </div>
+          <input type="range" id="frameRadiusSlider" min="0" max="60" value="0" style="width:100%" oninput="setFrameRadius(this.value)">
+        </div>
+
+        <!-- Frame Border Width & Glow Intensity -->
+        <div class="sec">Border Width &amp; Glow Intensity</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <span>Border Width</span>
+              <span id="frameWidthVal" style="font-family:var(--mono);color:var(--ac);font-weight:700">2px</span>
+            </div>
+            <input type="range" id="frameWidthSlider" min="1" max="12" value="2" style="width:100%" oninput="setFrameWidth(this.value)">
+          </div>
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <span>Glow Blur</span>
+              <span id="frameGlowVal" style="font-family:var(--mono);color:var(--ac);font-weight:700">24px</span>
+            </div>
+            <input type="range" id="frameGlowSlider" min="0" max="60" value="24" style="width:100%" oninput="setFrameGlow(this.value)">
+          </div>
         </div>
       </div>
 
@@ -932,157 +1147,56 @@
   </div>
 </div>
 
-<!-- Profile Studio (Compact & High-Customization) -->
+<!-- User Profile Modal (Exact Design from User Specification) -->
 <div id="mProfile" class="modal-back hidden" onclick="onBdClick(event,'mProfile')">
-  <div class="modal profile-studio-modal">
-    <div class="modal-hdr" style="padding:10px 16px;border-bottom:1px solid var(--border)">
-      <div style="display:flex;align-items:center;gap:8px">
-        <span class="mh-icon" style="font-size:16px">👤</span>
-        <h3 style="font-size:15px;margin:0;font-weight:700">Profile &amp; Avatar Studio</h3>
-      </div>
-      <button class="modal-x" onclick="closeM('mProfile')">✕</button>
+  <div class="modal user-profile-card" style="max-width: 440px; padding: 22px 24px; border-radius: 16px; background: rgba(18, 20, 30, 0.96); backdrop-filter: blur(20px); border: 1px solid var(--border2); box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 20px var(--ac-glow)">
+    
+    <!-- Modal Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px">
+      <h3 style="font-size: 18px; font-weight: 700; color: var(--text); margin: 0">User Profile</h3>
+      <button class="modal-x" onclick="closeM('mProfile')" style="font-size: 18px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 4px">✕</button>
     </div>
 
-    <div class="modal-body" style="padding:14px 16px;max-height:78vh;overflow-y:auto">
-      <!-- Top Avatar & Info Row -->
-      <div class="pf-top-row">
-        <div class="pf-avatar-box">
-          <div id="avContainer" class="pf-av-container">
-            <img id="avPrev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='36' r='24' fill='%2306b6d4'/%3E%3Ccircle cx='50' cy='96' r='34' fill='%2306b6d4'/%3E%3C/svg%3E" class="pf-av-img" alt="Avatar">
-          </div>
-          <div style="display:flex;gap:6px;margin-top:8px">
-            <label class="pf-chip-btn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" style="display:none" onchange="onAvatarChange(this)"></label>
-            <button class="pf-chip-btn" onclick="removeAvatarPhoto()" title="Reset Photo">🗑</button>
-          </div>
-        </div>
-
-        <div class="pf-info-fields">
-          <div class="pf-field">
-            <label class="pf-label">Display Name</label>
-            <input id="pName" class="pf-input" placeholder="Your Name" value="Surendhar S">
-          </div>
-          <div class="pf-field">
-            <label class="pf-label">Bio / Tagline</label>
-            <input id="pBio" class="pf-input" placeholder="Cinema Enthusiast" value="Beta Player User">
-          </div>
-        </div>
-      </div>
-
-      <!-- Studio Navigation Tabs -->
-      <div class="pf-tabs-bar">
-        <button class="pf-tab-btn active" onclick="switchPfTab('shapes')">📐 Shapes</button>
-        <button class="pf-tab-btn" onclick="switchPfTab('borders')">✨ Frames</button>
-        <button class="pf-tab-btn" onclick="switchPfTab('sliders')">🎛️ Radius &amp; Glow</button>
-        <button class="pf-tab-btn" onclick="switchPfTab('filters')">🎬 Filters</button>
-      </div>
-
-      <!-- TAB 1: SHAPES & RADIUS PRESETS -->
-      <div id="pfTabShapes" class="pf-tab-content active">
-        <div class="pf-section-title">Select Avatar Shape Preset</div>
-        <div class="pf-grid-shapes">
-          <button class="pf-shape-chip active" onclick="setProfileShape('circle')">Circle (50%)</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('squircle')">Squircle</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('rounded16')">Rounded 16px</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('rounded8')">Soft 8px</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('leaf1')">Leaf Right</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('leaf2')">Leaf Left</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('teardrop')">Teardrop</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('pill')">Pill Capsule</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('square')">Hard Square</button>
-        </div>
-      </div>
-
-      <!-- TAB 2: 14+ BORDER STYLES & DESIGNS -->
-      <div id="pfTabBorders" class="pf-tab-content">
-        <div class="pf-section-title">Select Frame &amp; Border Style</div>
-        <div class="pf-grid-borders">
-          <button class="pf-border-chip active" onclick="setProfileBorderDesign('solid')">Solid Crisp</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('double')">Double Ring</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('dashed')">Dashed Tech</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('dotted')">Dotted Orbit</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('groove')">Groove 3D</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('ridge')">Ridge 3D</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('neon')">Neon Halo</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('cyber')">Cyber Gradient</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('gold')">Gold Royalty</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('fire')">Fire Ember</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('cosmic')">Cosmic Violet</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('holo')">Hologram Aura</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('prism')">Rainbow Prism</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('none')">Frameless</button>
-        </div>
-      </div>
-
-      <!-- TAB 3: SLIDERS & GLOW -->
-      <div id="pfTabSliders" class="pf-tab-content">
-        <!-- Radius Slider -->
-        <div class="pf-slider-row">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Border Corner Radius</span>
-            <span id="lblRadiusVal" style="color:var(--ac)">50%</span>
-          </div>
-          <input type="range" id="rngRadius" min="0" max="50" value="50" oninput="onProfileRadiusSlider(this.value)" style="width:100%">
-        </div>
-
-        <!-- Width Slider -->
-        <div class="pf-slider-row" style="margin-top:10px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Border Width</span>
-            <span id="lblWidthVal" style="color:var(--ac)">3px</span>
-          </div>
-          <input type="range" id="rngWidth" min="0" max="14" value="3" oninput="onProfileWidthSlider(this.value)" style="width:100%">
-        </div>
-
-        <!-- Glow Intensity Slider -->
-        <div class="pf-slider-row" style="margin-top:10px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Glow / Halo Intensity</span>
-            <span id="lblGlowVal" style="color:var(--ac)">12px</span>
-          </div>
-          <input type="range" id="rngGlow" min="0" max="30" value="12" oninput="onProfileGlowSlider(this.value)" style="width:100%">
-        </div>
-
-        <!-- Color Palette -->
-        <div style="margin-top:12px">
-          <div style="font-size:11px;font-weight:600;margin-bottom:6px">Frame &amp; Glow Color</div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-            <button class="pf-swatch" style="background:#06b6d4" onclick="setProfileColor('#06b6d4')"></button>
-            <button class="pf-swatch" style="background:#3b82f6" onclick="setProfileColor('#3b82f6')"></button>
-            <button class="pf-swatch" style="background:#f59e0b" onclick="setProfileColor('#f59e0b')"></button>
-            <button class="pf-swatch" style="background:#10b981" onclick="setProfileColor('#10b981')"></button>
-            <button class="pf-swatch" style="background:#ec4899" onclick="setProfileColor('#ec4899')"></button>
-            <button class="pf-swatch" style="background:#8b5cf6" onclick="setProfileColor('#8b5cf6')"></button>
-            <button class="pf-swatch" style="background:#ef4444" onclick="setProfileColor('#ef4444')"></button>
-            <button class="pf-swatch" style="background:#ffffff" onclick="setProfileColor('#ffffff')"></button>
-            <input type="color" id="pfCustomColor" value="#06b6d4" oninput="setProfileColor(this.value)" style="width:26px;height:26px;cursor:pointer;border-radius:6px;border:none">
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 4: PHOTO FILTERS -->
-      <div id="pfTabFilters" class="pf-tab-content">
-        <div class="pf-section-title">Photo Tone &amp; Grading Effects</div>
-        <div class="pf-grid-filters">
-          <button class="pf-filter-chip active" onclick="setProfileFilter('none')">Original</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cinematic')">Cinematic</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('noir')">Noir B&amp;W</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('sepia')">Vintage Sepia</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cyber')">Cyber Blue</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('contrast')">High Contrast</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('gold')">Golden Warm</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cool')">Cool Emerald</button>
-        </div>
+    <!-- Center Avatar Circle -->
+    <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px">
+      <div style="position: relative; width: 170px; height: 170px; border-radius: 50%; padding: 4px; border: 2.5px solid rgba(129, 140, 248, 0.45); box-shadow: 0 0 25px rgba(129, 140, 248, 0.25)">
+        <img id="avatarProfileImg" src="icons/avatar.png" alt="Profile Photo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block">
+        <!-- Photo upload trigger badge -->
+        <label title="Change Photo" style="position: absolute; bottom: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; background: var(--ac); color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.5)">
+          📷
+          <input type="file" accept="image/*" style="display: none" onchange="onAvatarChange(this)">
+        </label>
       </div>
     </div>
 
-    <!-- Modal Footer Actions -->
-    <div class="modal-ftr" style="padding:10px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-      <div style="display:flex;gap:6px">
-        <button class="pf-chip-btn" onclick="exportProfileToFile()" title="Backup profile to computer file">💾 Backup File</button>
-        <label class="pf-chip-btn" style="cursor:pointer" title="Restore profile from backup file">📂 Restore<input type="file" accept=".json" style="display:none" onchange="importProfileFromFile(this)"></label>
+    <!-- Details Table List (Id, User Id, Name) -->
+    <div style="display: flex; flex-direction: column; gap: 0; margin-bottom: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08)">
+      <!-- Row 1: Id -->
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08)">
+        <span style="font-weight: 700; font-size: 14px; color: var(--text)">Id</span>
+        <span id="profIdVal" style="font-size: 14px; color: var(--text2); font-family: var(--mono)">2025UCS1167</span>
       </div>
-      <button class="btn btn-p" onclick="saveProfile()" style="padding:7px 18px;font-size:12px;font-weight:700">✓ Save Profile</button>
+
+      <!-- Row 2: User Id (Permanent & Unchangeable) -->
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08)">
+        <div style="display: flex; align-items: center; gap: 6px">
+          <span style="font-weight: 700; font-size: 14px; color: var(--text)">User Id</span>
+          <span style="font-size: 10px; color: var(--ac); font-family: var(--mono); background: rgba(6,182,212,0.1); padding: 2px 6px; border-radius: 4px; font-weight: 700">LOCKED 🔒</span>
+        </div>
+        <span id="profUserIdVal" style="font-size: 14px; color: var(--ac); font-weight: 700; font-family: var(--mono)">7376251CS437</span>
+      </div>
+
+      <!-- Row 3: Name -->
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08)">
+        <span style="font-weight: 700; font-size: 14px; color: var(--text)">Name</span>
+        <span id="profNameVal" style="font-weight: 600; font-size: 14px; color: var(--text)">SURENDHAR S</span>
+      </div>
     </div>
+
+    <!-- Action Button (Purple/Indigo "Close" button matching user's image) -->
+    <button onclick="closeM('mProfile')" style="width: 100%; padding: 13px; border-radius: 10px; background: linear-gradient(135deg, #7c3aed, #6366f1); color: #ffffff; font-weight: 700; font-size: 15px; border: none; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4)">
+      Close
+    </button>
   </div>
 </div>
 
