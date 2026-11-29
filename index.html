@@ -9,12 +9,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Beta Player">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png?v=3.6">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=3.6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Amatic+SC:wght@700&family=Anton&family=Arimo:wght@400;700&family=Audiowide&family=Bangers&family=Barlow:wght@400;700&family=Bebas+Neue&family=Black+Ops+One&family=Bodoni+Moda:wght@600&family=Bungee&family=Cabin:wght@400;700&family=Caveat:wght@700&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;800&family=Comfortaa:wght@600&family=Cormorant+Garamond:wght@600&family=Cousine&family=Crimson+Text:wght@600&family=DM+Sans:wght@500;700&family=Dancing+Script:wght@700&family=EB+Garamond:wght@600&family=Electrolize&family=Exo+2:wght@500;700&family=Figtree:wght@500;700&family=Fira+Code:wght@500;700&family=Fredoka:wght@600&family=Great+Vibes&family=Heebo:wght@500;700&family=IBM+Plex+Mono:wght@500&family=Inconsolata:wght@600&family=Indie+Flower&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Josefin+Sans:wght@500;700&family=Jost:wght@500;700&family=Jura:wght@600&family=Karla:wght@500;700&family=Kaushan+Script&family=Lato:wght@400;700&family=Lexend:wght@500;700&family=Libre+Baskerville:wght@700&family=Lilita+One&family=Lobster&family=Lora:wght@600&family=Manrope:wght@500;700&family=Merriweather:wght@400;700&family=Michroma&family=Montserrat:wght@400;700&family=Mulish:wght@500;700&family=Nunito:wght@500;700&family=Open+Sans:wght@400;700&family=Orbitron:wght@600;800;900&family=Oswald:wght@500;700&family=Outfit:wght@500;700&family=Oxanium:wght@600;800&family=PT+Serif:wght@700&family=Pacifico&family=Patrick+Hand&family=Permanent+Marker&family=Playfair+Display:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&family=Poppins:wght@400;600;700&family=Press+Start+2P&family=Quicksand:wght@600;700&family=Rajdhani:wght@600;700&family=Raleway:wght@500;700&family=Righteous&family=Roboto:wght@400;700&family=Rubik:wght@500;700&family=Russo+One&family=Sacramento&family=Saira:wght@600;700&family=Satisfy&family=Shadows+Into+Light&family=Silkscreen&family=Source+Code+Pro:wght@600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&family=Syncopate:wght@700&family=Syne:wght@700;800&family=Teko:wght@600;700&family=Titan+One&family=Ubuntu:wght@500;700&family=Work+Sans:wght@500;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=3.5">
+  <link rel="stylesheet" href="styles.css?v=3.6">
 </head>
 <body>
 
@@ -23,12 +23,14 @@
      ================================================================ -->
 <div id="betaLoader">
   <div class="boot-logo boot-logo-medium">
-    <img src="icons/icon.svg" class="boot-galaxy-img" alt="Beta Player Spinning Galaxy Logo">
+    <img src="icons/icon.svg?v=3.6" class="boot-galaxy-img" alt="Beta Player Spinning Galaxy Logo">
   </div>
-  <div id="bootTerminal"></div>
-  <div id="bootScanBar"><div id="bootScanProgress" style="width:0%"></div></div>
-  <div id="bootPercentText" style="font-family:var(--mono);font-size:13px;color:var(--ac);font-weight:700;margin-top:6px;letter-spacing:1px">0%</div>
   <div id="bootMainTitle">BETA PLAYER</div>
+  <div id="bootTerminal"></div>
+  <div class="boot-prog-wrap">
+    <div id="bootScanBar"><div id="bootScanProgress" style="width:0%"></div></div>
+    <div id="bootPercentText" class="boot-pct-text">0%</div>
+  </div>
   <button id="btnSkipLoader" onclick="dismissLoader()">SKIP →</button>
 </div>
 
@@ -82,14 +84,14 @@
 
   <!-- HEADER -->
   <header id="hdr">
-    <div style="display:flex;align-items:center;gap:10px">
+    <div class="hdr-left">
       <button class="hdr-btn" id="btnToggleSidebar" onclick="toggleSidebar()" title="Toggle Sidebar (\)">
         <span class="hdr-btn-icon">☰</span>
         <span class="hdr-btn-label">Sidebar</span>
       </button>
       <a class="hdr-logo" href="#" onclick="return false">
-        <img src="icons/icon-192.png" class="hdr-logo-icon" alt="Beta Player Logo" style="width:28px;height:28px;border-radius:7px;object-fit:cover;box-shadow:0 0 10px var(--ac-glow)">
-        <div>
+        <img src="icons/icon-192.png?v=3.6" class="hdr-logo-icon" alt="Beta Player Logo">
+        <div class="hdr-logo-brand">
           <div class="hdr-logo-text">BETA PLAYER</div>
           <div class="hdr-logo-sub">BY SURENDHAR S</div>
         </div>
@@ -111,7 +113,7 @@
     <div class="hdr-gap"></div>
 
     <div class="hdr-actions">
-      <button class="hdr-btn" id="btnInstallApp" onclick="promptInstallPWA()" title="Install App (Run 100% Offline)" style="display:inline-flex;background:linear-gradient(135deg,rgba(6,182,212,0.22),rgba(129,140,248,0.22));border:1px solid var(--ac);color:var(--ac);font-weight:700">
+      <button class="hdr-btn hdr-btn-install" id="btnInstallApp" onclick="promptInstallPWA()" title="Install App (Run 100% Offline)">
         <span class="hdr-btn-icon">⚡</span>
         <span class="hdr-btn-label">Install App</span>
       </button>
@@ -130,7 +132,7 @@
 
       <!-- Upload -->
       <label class="hdr-btn-upload" title="Upload Movie (O)">
-        ⬆ Upload
+        <span>⬆</span> <span class="hdr-upload-label">Upload</span>
         <input id="mainFileInput" type="file" accept="video/*,audio/*" onchange="onFileSelected(this)">
       </label>
 
@@ -1150,198 +1152,204 @@
   </div>
 </div>
 
-<!-- User Profile & Avatar Customization Studio -->
+<!-- User Profile & Avatar Customization Studio (Responsive Desktop, Mobile Portrait & Mobile Landscape) -->
 <div id="mProfile" class="modal-back hidden" onclick="onBdClick(event,'mProfile')">
-  <div class="modal profile-studio-modal" style="max-width:500px;width:95%;padding:20px 22px;border-radius:16px;background:rgba(15,17,28,0.98);backdrop-filter:blur(20px);border:1px solid var(--border2);box-shadow:0 24px 60px rgba(0,0,0,0.85),0 0 22px var(--ac-glow)">
+  <div class="modal profile-studio-modal pf-modal-card">
 
     <!-- Header -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="pf-hdr">
       <div style="display:flex;align-items:center;gap:8px">
         <span style="font-size:18px">👤</span>
-        <h3 style="font-size:17px;font-weight:700;color:var(--text);margin:0">User Profile &amp; Studio</h3>
+        <h3 style="font-size:16px;font-weight:700;color:var(--text);margin:0">User Profile &amp; Studio</h3>
       </div>
-      <button class="modal-x" onclick="closeM('mProfile')" style="font-size:18px;color:var(--text3);background:none;border:none;cursor:pointer;padding:4px">✕</button>
+      <button class="modal-x" onclick="closeM('mProfile')">✕</button>
     </div>
 
-    <!-- Centered Avatar Preview (Live Styled with Shapes, Frames & Filters) -->
-    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:16px">
-      <div id="avContainer" style="position:relative;width:130px;height:130px;display:flex;align-items:center;justify-content:center">
-        <img id="avPrev" src="icons/avatar.png" alt="Profile Photo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid var(--ac);box-shadow:0 0 18px var(--ac-glow);display:block">
-        <label title="Upload Profile Photo" style="position:absolute;bottom:2px;right:2px;width:32px;height:32px;border-radius:50%;background:var(--ac);color:#000;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.55)">
-          📷
-          <input type="file" accept="image/*" style="display:none" onchange="onAvatarChange(this)">
-        </label>
-        <button onclick="removeAvatarPhoto()" title="Reset Photo to Default" style="position:absolute;bottom:2px;left:2px;width:28px;height:28px;border-radius:50%;background:rgba(20,22,34,0.92);border:1px solid var(--border);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px">🗑</button>
+    <!-- Adaptive Grid Body (Stacks vertically in Desktop/Portrait, splits horizontally in Phone Landscape) -->
+    <div class="pf-body-grid">
+      <!-- Centered Avatar Column -->
+      <div class="pf-avatar-col">
+        <div id="avContainer" class="pf-avatar-ring">
+          <img id="avPrev" src="icons/avatar.png" alt="Profile Photo" class="pf-avatar-img">
+          <label title="Upload Profile Photo" class="pf-cam-badge">
+            📷
+            <input type="file" accept="image/*" style="display:none" onchange="onAvatarChange(this)">
+          </label>
+          <button onclick="removeAvatarPhoto()" title="Reset Photo" class="pf-del-badge">🗑</button>
+        </div>
       </div>
-    </div>
 
-    <!-- Navigation Tabs -->
-    <div class="pf-tabs-bar" style="flex-wrap:wrap;gap:5px;margin-bottom:14px">
-      <button class="pf-tab-btn active" onclick="switchPfTab('overview')">📋 Overview</button>
-      <button class="pf-tab-btn" onclick="switchPfTab('edit')">✏️ Edit Info</button>
-      <button class="pf-tab-btn" onclick="switchPfTab('shapes')">📐 Shapes</button>
-      <button class="pf-tab-btn" onclick="switchPfTab('borders')">✨ Frames</button>
-      <button class="pf-tab-btn" onclick="switchPfTab('sliders')">🎛️ Radius &amp; Glow</button>
-      <button class="pf-tab-btn" onclick="switchPfTab('filters')">🎬 Filters</button>
-    </div>
+      <!-- Content & Customization Column -->
+      <div class="pf-content-col">
+        <!-- Navigation Tabs -->
+        <div class="pf-tabs-bar">
+          <button class="pf-tab-btn active" onclick="switchPfTab('overview')">📋 Overview</button>
+          <button class="pf-tab-btn" onclick="switchPfTab('edit')">✏️ Edit Info</button>
+          <button class="pf-tab-btn" onclick="switchPfTab('shapes')">📐 Shapes</button>
+          <button class="pf-tab-btn" onclick="switchPfTab('borders')">✨ Frames</button>
+          <button class="pf-tab-btn" onclick="switchPfTab('sliders')">🎛️ Radius &amp; Glow</button>
+          <button class="pf-tab-btn" onclick="switchPfTab('filters')">🎬 Filters</button>
+        </div>
 
-    <div style="max-height:46vh;overflow-y:auto;padding-right:4px">
-      <!-- TAB 0: CLEAN OVERVIEW CARD -->
-      <div id="pfTabOverview" class="pf-tab-content active">
-        <div style="display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,0.08);margin-bottom:16px">
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.08)">
-            <span style="font-weight:700;font-size:13.5px;color:var(--text)">Member Id</span>
-            <span id="profIdVal" style="font-size:13.5px;color:var(--text2);font-family:var(--mono)">BP-0001</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.08)">
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-weight:700;font-size:13.5px;color:var(--text)">User Id</span>
-              <span style="font-size:10px;color:var(--ac);font-family:var(--mono);background:rgba(6,182,212,0.12);padding:2px 6px;border-radius:4px;font-weight:700">LOCKED 🔒</span>
+        <div class="pf-scroll-area">
+          <!-- TAB 0: CLEAN OVERVIEW CARD -->
+          <div id="pfTabOverview" class="pf-tab-content active">
+            <div class="pf-overview-table">
+              <div class="pf-ov-row">
+                <span class="pf-ov-lbl">Member Id</span>
+                <span id="profIdVal" class="pf-ov-mono">BP-0001</span>
+              </div>
+              <div class="pf-ov-row">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span class="pf-ov-lbl">User Id</span>
+                  <span class="pf-lock-tag">LOCKED 🔒</span>
+                </div>
+                <span id="profUserIdVal" class="pf-ov-uid">--------</span>
+              </div>
+              <div class="pf-ov-row">
+                <span class="pf-ov-lbl">Name</span>
+                <span id="profNameVal" class="pf-ov-val">Beta Member</span>
+              </div>
+              <div class="pf-ov-row">
+                <span class="pf-ov-lbl">Tagline</span>
+                <span id="profBioVal" class="pf-ov-muted">Cinema Enthusiast</span>
+              </div>
             </div>
-            <span id="profUserIdVal" style="font-size:14px;color:var(--ac);font-weight:700;font-family:var(--mono);letter-spacing:0.6px">--------</span>
+            <button onclick="switchPfTab('edit')" class="btn" style="width:100%;padding:9px;margin-bottom:6px;justify-content:center;font-weight:700">✏️ Edit Name, Photo &amp; Style</button>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.08)">
-            <span style="font-weight:700;font-size:13.5px;color:var(--text)">Name</span>
-            <span id="profNameVal" style="font-weight:600;font-size:13.5px;color:var(--text)">Beta Member</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.08)">
-            <span style="font-weight:700;font-size:13.5px;color:var(--text)">Tagline</span>
-            <span id="profBioVal" style="font-size:12.5px;color:var(--text2)">Cinema Enthusiast</span>
-          </div>
-        </div>
-        <button onclick="switchPfTab('edit')" class="btn" style="width:100%;padding:9px;margin-bottom:8px;justify-content:center;font-weight:700">✏️ Edit Name, Photo &amp; Style</button>
-      </div>
 
-      <!-- TAB 1: EDIT DETAILS -->
-      <div id="pfTabEdit" class="pf-tab-content">
-        <div class="pf-field" style="margin-bottom:10px">
-          <label class="pf-label">Permanent User Id (Unchangeable 🔒)</label>
-          <input id="pId" class="pf-input" readonly style="opacity:0.75;cursor:not-allowed;color:var(--ac);font-family:var(--mono);font-weight:700">
-        </div>
-        <div class="pf-field" style="margin-bottom:10px">
-          <label class="pf-label">Display Name</label>
-          <input id="pName" class="pf-input" placeholder="Enter your name">
-        </div>
-        <div class="pf-field" style="margin-bottom:10px">
-          <label class="pf-label">Bio / Tagline</label>
-          <input id="pBio" class="pf-input" placeholder="Cinema Lover">
-        </div>
-        <div class="pf-field">
-          <label class="pf-label">Favourite Genre</label>
-          <select id="pGenre" class="pf-input">
-            <option value="Action">Action</option>
-            <option value="Sci-Fi">Sci-Fi</option>
-            <option value="Thriller">Thriller</option>
-            <option value="Drama">Drama</option>
-            <option value="Comedy">Comedy</option>
-            <option value="Horror">Horror</option>
-            <option value="Animation">Animation</option>
-            <option value="Soundtrack">Music / Soundtrack</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- TAB 2: SHAPES -->
-      <div id="pfTabShapes" class="pf-tab-content">
-        <div class="pf-section-title">Select Avatar Shape Preset</div>
-        <div class="pf-grid-shapes">
-          <button class="pf-shape-chip active" onclick="setProfileShape('circle')">Circle (50%)</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('squircle')">Squircle</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('rounded16')">Rounded 16px</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('rounded8')">Soft 8px</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('leaf1')">Leaf Right</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('leaf2')">Leaf Left</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('teardrop')">Teardrop</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('pill')">Pill Capsule</button>
-          <button class="pf-shape-chip" onclick="setProfileShape('square')">Hard Square</button>
-        </div>
-      </div>
-
-      <!-- TAB 3: BORDER DESIGNS -->
-      <div id="pfTabBorders" class="pf-tab-content">
-        <div class="pf-section-title">Select Frame &amp; Border Style</div>
-        <div class="pf-grid-borders">
-          <button class="pf-border-chip active" onclick="setProfileBorderDesign('solid')">Solid Crisp</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('double')">Double Ring</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('dashed')">Dashed Tech</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('dotted')">Dotted Orbit</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('groove')">Groove 3D</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('ridge')">Ridge 3D</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('neon')">Neon Halo</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('cyber')">Cyber Gradient</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('gold')">Gold Royalty</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('fire')">Fire Ember</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('cosmic')">Cosmic Violet</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('holo')">Hologram Aura</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('prism')">Rainbow Prism</button>
-          <button class="pf-border-chip" onclick="setProfileBorderDesign('none')">Frameless</button>
-        </div>
-      </div>
-
-      <!-- TAB 4: SLIDERS & GLOW -->
-      <div id="pfTabSliders" class="pf-tab-content">
-        <div class="pf-slider-row">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Border Corner Radius</span>
-            <span id="lblRadiusVal" style="color:var(--ac)">50%</span>
+          <!-- TAB 1: EDIT DETAILS -->
+          <div id="pfTabEdit" class="pf-tab-content">
+            <div class="pf-field" style="margin-bottom:9px">
+              <label class="pf-label">Permanent User Id (Unchangeable 🔒)</label>
+              <input id="pId" class="pf-input" readonly style="opacity:0.75;cursor:not-allowed;color:var(--ac);font-family:var(--mono);font-weight:700">
+            </div>
+            <div class="pf-field" style="margin-bottom:9px">
+              <label class="pf-label">Display Name</label>
+              <input id="pName" class="pf-input" placeholder="Enter your name">
+            </div>
+            <div class="pf-field" style="margin-bottom:9px">
+              <label class="pf-label">Bio / Tagline</label>
+              <input id="pBio" class="pf-input" placeholder="Cinema Lover">
+            </div>
+            <div class="pf-field">
+              <label class="pf-label">Favourite Genre</label>
+              <select id="pGenre" class="pf-input">
+                <option value="Action">Action</option>
+                <option value="Sci-Fi">Sci-Fi</option>
+                <option value="Thriller">Thriller</option>
+                <option value="Drama">Drama</option>
+                <option value="Comedy">Comedy</option>
+                <option value="Horror">Horror</option>
+                <option value="Animation">Animation</option>
+                <option value="Soundtrack">Music / Soundtrack</option>
+              </select>
+            </div>
           </div>
-          <input type="range" id="rngRadius" min="0" max="50" value="50" oninput="onProfileRadiusSlider(this.value)" style="width:100%">
-        </div>
-        <div class="pf-slider-row" style="margin-top:10px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Border Width</span>
-            <span id="lblWidthVal" style="color:var(--ac)">3px</span>
-          </div>
-          <input type="range" id="rngWidth" min="0" max="14" value="3" oninput="onProfileWidthSlider(this.value)" style="width:100%">
-        </div>
-        <div class="pf-slider-row" style="margin-top:10px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
-            <span>Glow / Halo Intensity</span>
-            <span id="lblGlowVal" style="color:var(--ac)">12px</span>
-          </div>
-          <input type="range" id="rngGlow" min="0" max="30" value="12" oninput="onProfileGlowSlider(this.value)" style="width:100%">
-        </div>
-        <div style="margin-top:12px">
-          <div style="font-size:11px;font-weight:600;margin-bottom:6px">Frame &amp; Glow Color</div>
-          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-            <button class="pf-swatch" style="background:#06b6d4" onclick="setProfileColor('#06b6d4')"></button>
-            <button class="pf-swatch" style="background:#3b82f6" onclick="setProfileColor('#3b82f6')"></button>
-            <button class="pf-swatch" style="background:#f59e0b" onclick="setProfileColor('#f59e0b')"></button>
-            <button class="pf-swatch" style="background:#10b981" onclick="setProfileColor('#10b981')"></button>
-            <button class="pf-swatch" style="background:#ec4899" onclick="setProfileColor('#ec4899')"></button>
-            <button class="pf-swatch" style="background:#8b5cf6" onclick="setProfileColor('#8b5cf6')"></button>
-            <button class="pf-swatch" style="background:#ef4444" onclick="setProfileColor('#ef4444')"></button>
-            <button class="pf-swatch" style="background:#ffffff" onclick="setProfileColor('#ffffff')"></button>
-            <input type="color" id="pfCustomColor" value="#06b6d4" oninput="setProfileColor(this.value)" style="width:26px;height:26px;cursor:pointer;border-radius:6px;border:none">
-          </div>
-        </div>
-      </div>
 
-      <!-- TAB 5: PHOTO FILTERS -->
-      <div id="pfTabFilters" class="pf-tab-content">
-        <div class="pf-section-title">Photo Tone &amp; Grading Effects</div>
-        <div class="pf-grid-filters">
-          <button class="pf-filter-chip active" onclick="setProfileFilter('none')">Original</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cinematic')">Cinematic</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('noir')">Noir B&amp;W</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('sepia')">Vintage Sepia</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cyber')">Cyber Blue</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('contrast')">High Contrast</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('gold')">Golden Warm</button>
-          <button class="pf-filter-chip" onclick="setProfileFilter('cool')">Cool Emerald</button>
+          <!-- TAB 2: SHAPES -->
+          <div id="pfTabShapes" class="pf-tab-content">
+            <div class="pf-section-title">Select Avatar Shape Preset</div>
+            <div class="pf-grid-shapes">
+              <button class="pf-shape-chip active" onclick="setProfileShape('circle')">Circle (50%)</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('squircle')">Squircle</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('rounded16')">Rounded 16px</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('rounded8')">Soft 8px</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('leaf1')">Leaf Right</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('leaf2')">Leaf Left</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('teardrop')">Teardrop</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('pill')">Pill Capsule</button>
+              <button class="pf-shape-chip" onclick="setProfileShape('square')">Hard Square</button>
+            </div>
+          </div>
+
+          <!-- TAB 3: BORDER DESIGNS -->
+          <div id="pfTabBorders" class="pf-tab-content">
+            <div class="pf-section-title">Select Frame &amp; Border Style</div>
+            <div class="pf-grid-borders">
+              <button class="pf-border-chip active" onclick="setProfileBorderDesign('solid')">Solid Crisp</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('double')">Double Ring</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('dashed')">Dashed Tech</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('dotted')">Dotted Orbit</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('groove')">Groove 3D</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('ridge')">Ridge 3D</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('neon')">Neon Halo</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('cyber')">Cyber Gradient</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('gold')">Gold Royalty</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('fire')">Fire Ember</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('cosmic')">Cosmic Violet</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('holo')">Hologram Aura</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('prism')">Rainbow Prism</button>
+              <button class="pf-border-chip" onclick="setProfileBorderDesign('none')">Frameless</button>
+            </div>
+          </div>
+
+          <!-- TAB 4: SLIDERS & GLOW -->
+          <div id="pfTabSliders" class="pf-tab-content">
+            <div class="pf-slider-row">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
+                <span>Border Corner Radius</span>
+                <span id="lblRadiusVal" style="color:var(--ac)">50%</span>
+              </div>
+              <input type="range" id="rngRadius" min="0" max="50" value="50" oninput="onProfileRadiusSlider(this.value)" style="width:100%">
+            </div>
+            <div class="pf-slider-row" style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
+                <span>Border Width</span>
+                <span id="lblWidthVal" style="color:var(--ac)">3px</span>
+              </div>
+              <input type="range" id="rngWidth" min="0" max="14" value="3" oninput="onProfileWidthSlider(this.value)" style="width:100%">
+            </div>
+            <div class="pf-slider-row" style="margin-top:8px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px">
+                <span>Glow / Halo Intensity</span>
+                <span id="lblGlowVal" style="color:var(--ac)">12px</span>
+              </div>
+              <input type="range" id="rngGlow" min="0" max="30" value="12" oninput="onProfileGlowSlider(this.value)" style="width:100%">
+            </div>
+            <div style="margin-top:10px">
+              <div style="font-size:11px;font-weight:600;margin-bottom:6px">Frame &amp; Glow Color</div>
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                <button class="pf-swatch" style="background:#06b6d4" onclick="setProfileColor('#06b6d4')"></button>
+                <button class="pf-swatch" style="background:#3b82f6" onclick="setProfileColor('#3b82f6')"></button>
+                <button class="pf-swatch" style="background:#f59e0b" onclick="setProfileColor('#f59e0b')"></button>
+                <button class="pf-swatch" style="background:#10b981" onclick="setProfileColor('#10b981')"></button>
+                <button class="pf-swatch" style="background:#ec4899" onclick="setProfileColor('#ec4899')"></button>
+                <button class="pf-swatch" style="background:#8b5cf6" onclick="setProfileColor('#8b5cf6')"></button>
+                <button class="pf-swatch" style="background:#ef4444" onclick="setProfileColor('#ef4444')"></button>
+                <button class="pf-swatch" style="background:#ffffff" onclick="setProfileColor('#ffffff')"></button>
+                <input type="color" id="pfCustomColor" value="#06b6d4" oninput="setProfileColor(this.value)" style="width:26px;height:26px;cursor:pointer;border-radius:6px;border:none">
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: PHOTO FILTERS -->
+          <div id="pfTabFilters" class="pf-tab-content">
+            <div class="pf-section-title">Photo Tone &amp; Grading Effects</div>
+            <div class="pf-grid-filters">
+              <button class="pf-filter-chip active" onclick="setProfileFilter('none')">Original</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('cinematic')">Cinematic</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('noir')">Noir B&amp;W</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('sepia')">Vintage Sepia</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('cyber')">Cyber Blue</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('contrast')">High Contrast</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('gold')">Golden Warm</button>
+              <button class="pf-filter-chip" onclick="setProfileFilter('cool')">Cool Emerald</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Action Bar -->
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <!-- Bottom Action Bar (Always reachable on Portrait & Landscape) -->
+    <div class="pf-footer-bar">
       <div style="display:flex;gap:6px">
-        <button class="pf-chip-btn" onclick="exportProfileToFile()" title="Backup profile to computer file">💾 Backup</button>
-        <label class="pf-chip-btn" style="cursor:pointer" title="Restore profile from backup file">📂 Restore<input type="file" accept=".json" style="display:none" onchange="importProfileFromFile(this)"></label>
+        <button class="pf-chip-btn" onclick="exportProfileToFile()" title="Backup profile">💾 Backup</button>
+        <label class="pf-chip-btn" style="cursor:pointer" title="Restore profile">📂 Restore<input type="file" accept=".json" style="display:none" onchange="importProfileFromFile(this)"></label>
       </div>
-      <div style="display:flex;gap:8px;flex:1;justify-content:flex-end">
-        <button class="btn btn-p" onclick="saveProfile()" style="padding:9px 16px;font-size:12.5px;font-weight:700">✓ Save Changes</button>
-        <button onclick="closeM('mProfile')" style="padding:9px 20px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;font-weight:700;font-size:12.5px;border:none;cursor:pointer;box-shadow:0 4px 16px rgba(124,58,237,0.4)">Close</button>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-p" onclick="saveProfile()" style="padding:8px 14px;font-size:12px;font-weight:700">✓ Save</button>
+        <button onclick="closeM('mProfile')" style="padding:8px 18px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;font-weight:700;font-size:12px;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(124,58,237,0.4)">Close</button>
       </div>
     </div>
   </div>
@@ -1548,6 +1556,6 @@
   <kbd id="bpTipKbd" class="bp-tip-kbd"></kbd>
 </div>
 
-<script src="app.js?v=3.5" charset="utf-8"></script>
+<script src="app.js?v=3.6" charset="utf-8"></script>
 </body>
 </html>

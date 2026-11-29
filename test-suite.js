@@ -34,19 +34,20 @@ const iconSvg   = fs.readFileSync(path.join(__dirname, 'icons', 'icon.svg'), 'ut
 assert(indexHtml.length > 50000, 'index.html is complete and well-formed');
 assert(stylesCss.length > 50000, 'styles.css is complete and well-formed');
 assert(appJs.length > 80000, 'app.js is complete and well-formed');
-assert(swJs.includes('beta-player-offline-v3.5'), 'Service Worker bumped to v3.5 with Network-First updates');
+assert(swJs.includes('beta-player-offline-v3.6'), 'Service Worker bumped to v3.6 with Network-First updates');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'avatar.png')), 'icons/avatar.png profile photo exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon.svg')), 'icons/icon.svg exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-192.png')), 'icons/icon-192.png exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-512.png')), 'icons/icon-512.png exists');
 
-// 2. Loading Page Galaxy Spin (Medium Size) + Header Static Logo
-console.log('\n--- Test 2: Loading Galaxy Emblem (Medium Size) & Zero Header Spin ---');
-assert(indexHtml.includes('boot-logo-medium') && indexHtml.includes('boot-galaxy-img'), 'Boot screen renders medium-sized spinning galaxy emblem');
-assert(stylesCss.includes('.boot-logo-medium') && stylesCss.includes('width: 120px'), 'Boot galaxy emblem sized medium (120px)');
+// 2. Loading Page Galaxy Spin (Medium-Large 160px Size) + Header Static Logo
+console.log('\n--- Test 2: Loading Galaxy Emblem (160px) & Zero Header Spin ---');
+assert(indexHtml.includes('boot-logo-medium') && indexHtml.includes('boot-galaxy-img'), 'Boot screen renders spinning galaxy emblem');
+assert(stylesCss.includes('.boot-logo-medium') && stylesCss.includes('width: 160px'), 'Boot galaxy emblem sized cleanly (160px desktop / responsive mobile)');
 assert(iconSvg.includes('animateTransform') && iconSvg.includes('rotate'), 'icon.svg contains rotating galaxy animation tags');
-assert(indexHtml.includes('src="icons/icon-192.png" class="hdr-logo-icon"'), 'Header navbar uses static upright PNG icon without spinning');
+assert(indexHtml.includes('icons/icon-192.png?v=3.6') && indexHtml.includes('class="hdr-logo-icon"'), 'Header navbar uses crisp Hexagon B-Play PNG icon without spinning');
 assert(stylesCss.includes('animation: none !important') && !stylesCss.includes('spinVehicleWheel'), 'Zero spinning animations on header logo and avatar');
+assert(stylesCss.includes('.pf-modal-card') && stylesCss.includes('orientation: landscape'), 'Profile card and icons adapt cleanly for both Mobile Portrait and Mobile Landscape');
 
 // 3. Random 8-Char Mixed Permanent User ID & Profile Edit Studio
 console.log('\n--- Test 3: Random 8-Char Mixed User ID & Full Profile Edit Studio ---');
