@@ -1,7 +1,7 @@
 /* ================================================================
-   BETA PLAYER — Service Worker (100% Offline PWA & APK Engine)
+   BETA PLAYER — Service Worker (100% Offline PWA & Instant Updates)
    ================================================================ */
-const CACHE_NAME = 'beta-player-offline-v2.2';
+const CACHE_NAME = 'beta-player-offline-v3.5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const CORE_ASSETS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/avatar.png'
 ];
 
 // Pre-cache all essential files for 100% offline playback
@@ -36,43 +37,31 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Offline Fetch Handler: Cache-First with Stale-While-Revalidate
+// Network-First for App Shell / Code, Cache Fallback when Offline
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Bypass range requests and chrome extensions
   if (req.method !== 'GET' || req.headers.has('range') || url.protocol.startsWith('chrome')) {
     return;
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(cached => {
-      // If found in offline cache, serve immediately!
-      if (cached) {
-        // Background check for latest version if internet is available
-        fetch(req).then(networkRes => {
-          if (networkRes && networkRes.status === 200) {
-            caches.open(CACHE_NAME).then(c => c.put(req, networkRes));
-          }
-        }).catch(() => {});
-        return cached;
-      }
-
-      // If not in cache, fetch from network and store for next time
-      return fetch(req).then(networkRes => {
-        if (!networkRes || networkRes.status !== 200 || networkRes.type !== 'basic') {
-          return networkRes;
+    fetch(req)
+      .then(networkRes => {
+        if (networkRes && networkRes.status === 200 && (networkRes.type === 'basic' || url.origin === self.location.origin)) {
+          const cloned = networkRes.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, cloned)).catch(() => {});
         }
-        const cloned = networkRes.clone();
-        caches.open(CACHE_NAME).then(c => c.put(req, cloned));
         return networkRes;
-      }).catch(() => {
-        // Total offline fallback for page navigation
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html') || caches.match('index.html');
-        }
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(req, { ignoreSearch: true }).then(cached => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') {
+            return caches.match('./index.html') || caches.match('index.html');
+          }
+        });
+      })
   );
 });

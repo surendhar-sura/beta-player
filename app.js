@@ -24,7 +24,7 @@ const BP = {
   media: { url:'', title:'', year:'', genre:'', poster:'', type:'video',
            size:0, filename:'', isLocalDb:false, localId:null },
   screenLocked: false,
-  profile: { name:'SURENDHAR S', id:'2025UCS1167', uid:'7376251CS437', bio:'Beta Player Creator', avatar:'icons/avatar.png', genre:'Action',
+  profile: { name:'Beta Member', id:'', uid:'', bio:'Cinema Enthusiast', avatar:'icons/avatar.png', genre:'Action',
            registered:true, borderStyle:'circle', borderColor:'#06b6d4', borderWidth:3 },
   playlist: [],
   genreLists: {},
@@ -37,64 +37,143 @@ const BP = {
 const $ = id => document.getElementById(id);
 const $$ = s => document.querySelectorAll(s);
 
-// ─── LOCAL INDEXEDDB STORAGE (Client-Side Private Storage) ───────────────────
+// ─── LOCAL INDEXEDDB STORAGE (Chunked Client-Side Private Storage) ────────────
 const LOCAL_DB = {
   db: null,
+  _initPromise: null,
   init() {
-    return new Promise((resolve) => {
+    if (this.db) return Promise.resolve(this.db);
+    if (this._initPromise) return this._initPromise;
+    this._initPromise = new Promise((resolve) => {
       if (!window.indexedDB) { resolve(null); return; }
-      const req = indexedDB.open('BetaPlayerLocalDB', 1);
+      const req = indexedDB.open('BetaPlayerLocalDB', 2);
       req.onupgradeneeded = e => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('files')) {
           db.createObjectStore('files', { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains('user_profile')) {
+          db.createObjectStore('user_profile', { keyPath: 'key' });
+        }
       };
       req.onsuccess = e => {
         this.db = e.target.result;
+        this.db.onversionchange = () => { try { this.db.close(); } catch {} this.db = null; };
         resolve(this.db);
       };
       req.onerror = () => resolve(null);
     });
+    return this._initPromise;
   },
-  async saveFile(id, file) {
-    if (!this.db) await this.init();
-    if (!this.db) return false;
+  putRecord(record) {
     return new Promise((resolve) => {
+      let settled = false;
+      const done = ok => { if (!settled) { settled = true; resolve(ok); } };
+      const guard = setTimeout(() => done(false), 15000);
       try {
         const tx = this.db.transaction('files', 'readwrite');
         const store = tx.objectStore('files');
-        store.put({ id, file, name: file.name, type: file.type, size: file.size, lastModified: file.lastModified });
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
+        store.put(record);
+        tx.oncomplete = () => { clearTimeout(guard); done(true); };
+        tx.onerror    = () => { clearTimeout(guard); done(false); };
+        tx.onabort    = () => { clearTimeout(guard); done(false); };
       } catch (e) {
-        console.warn('saveFile error:', e);
-        resolve(false);
+        clearTimeout(guard);
+        done(false);
       }
     });
+  },
+  async saveFile(id, file, onProgress) {
+    if (!this.db) await this.init();
+    if (!this.db || !this.db.objectStoreNames.contains('files')) {
+      if (onProgress) onProgress(100);
+      return false;
+    }
+    try {
+      const chunkSize = Math.min(16 * 1024 * 1024, Math.max(64 * 1024, Math.ceil(file.size / 10)));
+      const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * chunkSize;
+        const end = Math.min(file.size, start + chunkSize);
+        const chunkBlob = file.slice(start, end);
+        const ok = await this.putRecord({
+          id: `${id}_chunk_${i}`,
+          parentId: id,
+          index: i,
+          chunk: chunkBlob
+        });
+        if (!ok) {
+          // Clean up partial chunks if quota exceeded or aborted
+          this.deleteFile(id);
+          return false;
+        }
+        if (onProgress) {
+          const pct = Math.min(96, Math.round(((i + 1) / totalChunks) * 90) + 6);
+          onProgress(pct);
+          await new Promise(r => setTimeout(r, 10));
+        }
+      }
+
+      const metaOk = await this.putRecord({
+        id,
+        chunked: true,
+        totalChunks,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        lastModified: file.lastModified
+      });
+      if (onProgress && metaOk) onProgress(100);
+      return metaOk;
+    } catch (e) {
+      console.warn('saveFile error:', e);
+      return false;
+    }
   },
   async getFile(id) {
     if (!this.db) await this.init();
     if (!this.db) return null;
-    return new Promise((resolve) => {
+    const getRecord = key => new Promise(resolve => {
       try {
         const tx = this.db.transaction('files', 'readonly');
-        const store = tx.objectStore('files');
-        const req = store.get(id);
-        req.onsuccess = () => resolve(req.result ? req.result.file : null);
+        const req = tx.objectStore('files').get(key);
+        req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
-      } catch (e) {
-        console.warn('getFile error:', e);
-        resolve(null);
-      }
+      } catch { resolve(null); }
     });
+
+    const master = await getRecord(id);
+    if (!master) return null;
+    if (master.file) return master.file; // legacy single blob
+    if (master.chunked && master.totalChunks) {
+      const parts = [];
+      for (let i = 0; i < master.totalChunks; i++) {
+        const rec = await getRecord(`${id}_chunk_${i}`);
+        if (!rec || !rec.chunk) return null;
+        parts.push(rec.chunk);
+      }
+      return new File(parts, master.name || 'movie.mp4', {
+        type: master.type || 'video/mp4',
+        lastModified: master.lastModified || Date.now()
+      });
+    }
+    return null;
   },
   async deleteFile(id) {
     if (!this.db) await this.init();
     if (!this.db) return;
     try {
       const tx = this.db.transaction('files', 'readwrite');
-      tx.objectStore('files').delete(id);
+      const store = tx.objectStore('files');
+      const req = store.get(id);
+      req.onsuccess = () => {
+        const rec = req.result;
+        store.delete(id);
+        if (rec && rec.chunked && rec.totalChunks) {
+          for (let i = 0; i < rec.totalChunks; i++) store.delete(`${id}_chunk_${i}`);
+        }
+      };
     } catch {}
   },
   async clearAll() {
@@ -107,14 +186,53 @@ const LOCAL_DB = {
   }
 };
 
-// ─── UNIQUE USER IDENTIFIER GENERATOR ─────────────────────────────────────────
+// ─── UNIQUE RANDOM 8-CHAR MIXED USER IDENTIFIER GENERATOR ─────────────────────
+// Guarantees exactly 8 characters: mix of Upper, Lower, Digit, Special chars
 function generateUniqueUserId() {
-  const chars = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-  let rand = '';
-  for (let i = 0; i < 6; i++) {
-    rand += chars.charAt(Math.floor(Math.random() * chars.length));
+  const upper   = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower   = 'abcdefghijkmnopqrstuvwxyz';
+  const digits  = '23456789';
+  const special = '@#$%&*!?';
+  const all     = upper + lower + digits + special;
+
+  const pick = set => {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return set.charAt(arr[0] % set.length);
+    }
+    return set.charAt(Math.floor(Math.random() * set.length));
+  };
+
+  // Guarantee at least 1 uppercase, 1 lowercase, 1 number, 1 special char + 4 mixed chars
+  const chars = [
+    pick(upper),
+    pick(lower),
+    pick(digits),
+    pick(special),
+    pick(all),
+    pick(all),
+    pick(all),
+    pick(all)
+  ];
+
+  // Fisher-Yates shuffle
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = (window.crypto && window.crypto.getRandomValues)
+      ? window.crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1)
+      : Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
   }
-  return 'BP-' + rand;
+  return chars.join('');
+}
+
+function generateMemberId() {
+  const alpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += alpha.charAt(Math.floor(Math.random() * alpha.length));
+  }
+  return 'BP-' + code;
 }
 
 // ─── BOOT SEQUENCE (15-20s Cinematic Loading with Percentage & Diagnostics) ───
@@ -132,7 +250,7 @@ function runBoot() {
 
   const logSteps = [
     { pct: 0,  msg: '<p class="bl">[00.0s] ⚡ KERNEL: Initializing Beta Cinema Engine v2.0...</p>' },
-    { pct: 14, msg: '<p class="bl">[02.5s] 🔊 AUDIO: Calibrating 1000% WebAudio Gain Matrix & Compressor...</p>' },
+    { pct: 14, msg: '<p class="bl">[02.5s] 🔊 AUDIO: Calibrating 5000% Ultra WebAudio Gain Matrix & Pre-Amp...</p>' },
     { pct: 28, msg: '<p class="bl">[05.0s] 💾 STORAGE: Synchronizing IndexedDB Offline Cinema Vault...</p>' },
     { pct: 42, msg: '<p class="bl">[07.5s] 🎬 VIDEO: Configuring 4K HDR Hardware-Accelerated Decoders...</p>' },
     { pct: 56, msg: '<p class="bl">[10.0s] 👤 IDENTITY: Auto-generating Permanent Unique User Identity...</p>' },
@@ -190,46 +308,43 @@ function loadProfile() {
     console.warn('Error reading bp_profile from localStorage:', e);
   }
 
-  // Ensure immutable user ID is generated once and never changes
+  // Ensure immutable 8-character mixed User ID is generated once and NEVER changes
   let immutableId = localStorage.getItem('bp_immutable_user_id');
-  if (!immutableId) {
-    immutableId = BP.profile.uid || '7376251CS437';
+  // Auto-generate or upgrade to a true random 8-char mixed alphanumeric+special User ID
+  if (!immutableId || immutableId.length !== 8 || !/[^A-Za-z0-9]/.test(immutableId)) {
+    immutableId = generateUniqueUserId();
     try { localStorage.setItem('bp_immutable_user_id', immutableId); } catch(e) {}
   }
   BP.profile.uid = immutableId;
-  BP.profile.id = BP.profile.id || '2025UCS1167';
-  BP.profile.name = BP.profile.name || 'SURENDHAR S';
 
-  // Restore from IndexedDB backup if available
-  if (window.indexedDB) {
-    try {
-      const req = indexedDB.open('BetaPlayerLocalDB', 1);
-      req.onupgradeneeded = ev => {
-        const db = ev.target.result;
-        if (!db.objectStoreNames.contains('user_profile')) {
-          db.createObjectStore('user_profile', { keyPath: 'key' });
-        }
-      };
-      req.onsuccess = ev => {
-        const db = ev.target.result;
-        if (db.objectStoreNames.contains('user_profile')) {
-          const tx = db.transaction('user_profile', 'readonly');
-          const getReq = tx.objectStore('user_profile').get('profile');
-          getReq.onsuccess = () => {
-            if (getReq.result && getReq.result.data) {
-              const idb = getReq.result.data;
-              if (idb.avatar && (!BP.profile.avatar || BP.profile.avatar.length < 50)) {
-                BP.profile.avatar = idb.avatar;
-              }
-              if (idb.name) BP.profile.name = idb.name;
-              if (idb.bio)  BP.profile.bio  = idb.bio;
-              applyProfileUI();
-            }
-          };
-        }
-      };
-    } catch (e) {}
+  let memberId = localStorage.getItem('bp_member_id');
+  if (!memberId || !memberId.startsWith('BP-')) {
+    memberId = generateMemberId();
+    try { localStorage.setItem('bp_member_id', memberId); } catch(e) {}
   }
+  BP.profile.id = memberId;
+  BP.profile.name = BP.profile.name && BP.profile.name !== 'SURENDHAR S' ? BP.profile.name : (BP.profile.name || 'Beta Member');
+
+  // Restore from IndexedDB backup via unified LOCAL_DB
+  LOCAL_DB.init().then(db => {
+    try {
+      if (db && db.objectStoreNames.contains('user_profile')) {
+        const tx = db.transaction('user_profile', 'readonly');
+        const getReq = tx.objectStore('user_profile').get('profile');
+        getReq.onsuccess = () => {
+          if (getReq.result && getReq.result.data) {
+            const idb = getReq.result.data;
+            if (idb.avatar && (!BP.profile.avatar || BP.profile.avatar.length < 50)) {
+              BP.profile.avatar = idb.avatar;
+            }
+            if (idb.name) BP.profile.name = idb.name;
+            if (idb.bio)  BP.profile.bio  = idb.bio;
+            applyProfileUI();
+          }
+        };
+      }
+    } catch (e) {}
+  });
 
   applyProfileUI();
 }
@@ -237,7 +352,7 @@ function loadProfile() {
 function checkNewUser() {
   loadProfile();
   if (localStorage.getItem('bp_onboarded') === '1') return false;
-  if (BP.profile && BP.profile.name && BP.profile.name !== 'Surendhar S') {
+  if (BP.profile && BP.profile.name && BP.profile.name !== 'Beta Member') {
     localStorage.setItem('bp_onboarded', '1');
     return false;
   }
@@ -258,10 +373,12 @@ function dismissOnboarding() {
 
 function submitOnboarding() {
   const name = ($('obName').value || '').trim() || 'Beta User';
+  const lockedUid = localStorage.getItem('bp_immutable_user_id') || BP.profile.uid || generateUniqueUserId();
+  localStorage.setItem('bp_immutable_user_id', lockedUid);
   BP.profile = {
     ...BP.profile,
     name,
-    uid: 'BP-' + Math.random().toString(36).substr(2, 6).toUpperCase(),
+    uid: lockedUid,
     bio: ($('obBio').value || '').trim() || 'Cinema Lover',
     genre: $('obGenre').value || 'Action',
     registered: true
@@ -279,13 +396,13 @@ function applyProfileUI() {
   if (!p) return;
   const avatarSrc = p.avatar || 'icons/avatar.png';
   if ($('avatarImg')) $('avatarImg').src = avatarSrc;
-  if ($('avatarProfileImg')) $('avatarProfileImg').src = avatarSrc;
-  if ($('profIdVal')) $('profIdVal').textContent = p.id || '2025UCS1167';
-  if ($('profUserIdVal')) $('profUserIdVal').textContent = p.uid || '7376251CS437';
-  if ($('profNameVal')) $('profNameVal').textContent = p.name || 'SURENDHAR S';
-  if ($('avPrev') && p.avatar) $('avPrev').src = avatarSrc;
-  if ($('pName'))  $('pName').value  = p.name || 'SURENDHAR S';
-  if ($('pId'))    $('pId').value    = p.uid || '7376251CS437';
+  if ($('avPrev')) $('avPrev').src = avatarSrc;
+  if ($('profIdVal')) $('profIdVal').textContent = p.id || 'BP-MEMBER';
+  if ($('profUserIdVal')) $('profUserIdVal').textContent = p.uid || '--------';
+  if ($('profNameVal')) $('profNameVal').textContent = p.name || 'Beta Member';
+  if ($('profBioVal')) $('profBioVal').textContent = p.bio || 'Cinema Enthusiast';
+  if ($('pName'))  $('pName').value  = p.name || 'Beta Member';
+  if ($('pId'))    $('pId').value    = p.uid || '--------';
   if ($('pBio'))   $('pBio').value   = p.bio || '';
   if ($('pGenre') && p.genre) $('pGenre').value = p.genre;
   if (p.borderStyle) setProfileBorder(p.borderStyle);
@@ -297,7 +414,7 @@ function saveProfile() {
   BP.profile = {
     ...BP.profile,
     name,
-    bio: ($('pBio').value || '').trim(),
+    bio: ($('pBio').value || '').trim() || 'Cinema Enthusiast',
     genre: $('pGenre') ? $('pGenre').value : BP.profile.genre
   };
   try {
@@ -308,7 +425,7 @@ function saveProfile() {
   }
   saveProfileToIndexedDB(BP.profile);
   applyProfileUI();
-  closeM('mProfile');
+  switchPfTab('overview');
   flash('PROFILE SAVED TO LOCAL DEVICE ✓');
 }
 
@@ -353,23 +470,14 @@ function onAvatarChange(input) {
 }
 
 function saveProfileToIndexedDB(profileData) {
-  if (!window.indexedDB) return;
-  try {
-    const req = indexedDB.open('BetaPlayerLocalDB', 1);
-    req.onupgradeneeded = ev => {
-      const db = ev.target.result;
-      if (!db.objectStoreNames.contains('user_profile')) {
-        db.createObjectStore('user_profile', { keyPath: 'key' });
-      }
-    };
-    req.onsuccess = ev => {
-      const db = ev.target.result;
-      if (db.objectStoreNames.contains('user_profile')) {
+  LOCAL_DB.init().then(db => {
+    try {
+      if (db && db.objectStoreNames.contains('user_profile')) {
         const tx = db.transaction('user_profile', 'readwrite');
         tx.objectStore('user_profile').put({ key: 'profile', data: profileData });
       }
-    };
-  } catch (e) {}
+    } catch (e) {}
+  });
 }
 
 function exportProfileToFile() {
@@ -394,7 +502,8 @@ function importProfileFromFile(input) {
     try {
       const imported = JSON.parse(ev.target.result);
       if (imported && typeof imported === 'object') {
-        BP.profile = { ...BP.profile, ...imported };
+        const lockedUid = localStorage.getItem('bp_immutable_user_id') || BP.profile.uid;
+        BP.profile = { ...BP.profile, ...imported, uid: lockedUid };
         try {
           localStorage.setItem('bp_profile', JSON.stringify(BP.profile));
           localStorage.setItem('bp_onboarded', '1');
@@ -416,6 +525,8 @@ let lockHintTimer = null;
 function toggleScreenLock() {
   BP.screenLocked = !BP.screenLocked;
   const shell = $('shell');
+  const stage = $('stage');
+  const ctrls = $('controls');
   const floatBtn = $('floatingLockBtn');
   const btnLock = $('btnLock');
 
@@ -424,27 +535,31 @@ function toggleScreenLock() {
   if (qsp) qsp.classList.add('hidden');
 
   if (BP.screenLocked) {
+    document.body.classList.add('screen-locked');
     if (shell) shell.classList.add('screen-locked');
-    // Ensure lock button is completely hidden during movie playing so nothing covers the screen!
+    if (stage) stage.classList.add('screen-locked');
+    if (ctrls) { ctrls.style.display = 'none'; ctrls.style.opacity = '0'; ctrls.style.pointerEvents = 'none'; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.add('active'); }
-    flash('🔒 SCREEN LOCKED — Press "L" or tap to unlock');
+    flash('🔒 FULL-FRAME LOCK ON — Tap or Press L to Unlock');
   } else {
+    document.body.classList.remove('screen-locked');
     if (shell) shell.classList.remove('screen-locked');
+    if (stage) stage.classList.remove('screen-locked');
+    if (ctrls) { ctrls.style.display = ''; ctrls.style.opacity = ''; ctrls.style.pointerEvents = ''; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.remove('active'); }
     clearTimeout(lockHintTimer);
-    flash('🔓 SCREEN UNLOCKED — Full controls restored');
+    flash('🔓 SCREEN UNLOCKED — Controls Restored');
   }
 }
 
 function showLockedHint() {
-  flash('🔒 SCREEN LOCKED — Press "L" or tap unlock button');
   const floatBtn = $('floatingLockBtn');
   if (floatBtn) {
     floatBtn.classList.remove('hidden');
     clearTimeout(lockHintTimer);
-    // Auto-hide the unlock pill after 2.5s so it never blocks the movie!
+    // Auto-hide the unlock pill after 2.5s so true full-frame cinema view returns!
     lockHintTimer = setTimeout(() => {
       if (BP.screenLocked && floatBtn) floatBtn.classList.add('hidden');
     }, 2500);
@@ -587,8 +702,8 @@ function showUploadProgress(pct, statusText, isComplete = false) {
 
   if (bar) bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
   if (isComplete) {
-    if (title) title.textContent = '✓ Upload Successfully!';
-    if (sub) sub.textContent = 'Movie saved in offline storage (100%)';
+    if (title) title.textContent = statusText || '✓ Upload Successfully!';
+    if (sub) sub.textContent = '100% — Ready for instant offline playback';
     flash('✓ Upload Successfully! Saved offline.');
     setTimeout(() => {
       if (toast) toast.classList.add('hidden');
@@ -606,7 +721,7 @@ async function loadFromFile(file, seekTo = 0, autoResume = false) {
   v.pause();
   if (BP.media.url && BP.media.url.startsWith('blob:')) URL.revokeObjectURL(BP.media.url);
 
-  showUploadProgress(15, `Reading "${file.name}"...`);
+  showUploadProgress(5, `Preparing "${file.name}"...`);
 
   const localId = Date.now();
   const url = URL.createObjectURL(file);
@@ -638,12 +753,7 @@ async function loadFromFile(file, seekTo = 0, autoResume = false) {
   if (info.isAudio) showMusicStudio(info.title, info.genre, info.poster);
   else { $('musicStudio').classList.add('hidden'); stopViz(); }
 
-  // Save to browser's private local IndexedDB with progress
-  showUploadProgress(45, `Saving "${file.name}" to offline storage...`);
-  await LOCAL_DB.saveFile(localId, file);
-  showUploadProgress(100, '✓ Upload Successfully!', true);
-
-  // Add to user's private local playlist
+  // Add to user's private local playlist immediately so playback never stalls
   const item = {
     id: localId,
     title: info.title,
@@ -672,6 +782,17 @@ async function loadFromFile(file, seekTo = 0, autoResume = false) {
 
   if (v.readyState >= 2) tryPlay();
   else v.addEventListener('canplay', tryPlay, { once: true });
+
+  // Chunked IndexedDB background save with real byte-by-byte progress callbacks
+  const saved = await LOCAL_DB.saveFile(localId, file, pct => {
+    showUploadProgress(pct, `Saving "${file.name}"...`);
+  });
+
+  if (saved) {
+    showUploadProgress(100, '✓ Upload Successfully!', true);
+  } else {
+    showUploadProgress(100, '✓ Loaded & Ready to Play (Direct Stream)', true);
+  }
 }
 
 // Play an item from the user's local playlist
@@ -1021,16 +1142,29 @@ function initAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     BP.a.ctx = new AC();
+
+    // Primary Gain (0.0 to 50.0 -> 5000% Boost)
     BP.a.gain = BP.a.ctx.createGain();
     BP.a.gain.gain.value = BP.a.vol;
 
-    // Pro-audio Dynamics Compressor prevents harsh clipping when boosting up to 1000%
+    // Vocal & Dialogue Presence Shelf EQ for clarity under extreme amplification
+    BP.a.presence = BP.a.ctx.createBiquadFilter();
+    BP.a.presence.type = 'peaking';
+    BP.a.presence.frequency.setValueAtTime(2800, BP.a.ctx.currentTime);
+    BP.a.presence.Q.setValueAtTime(1.1, BP.a.ctx.currentTime);
+    BP.a.presence.gain.setValueAtTime(BP.a.vol > 1 ? 4.5 : 0, BP.a.ctx.currentTime);
+
+    // Master Limiter prevents harsh digital clipping up to 5000%
     BP.a.comp = BP.a.ctx.createDynamicsCompressor();
-    BP.a.comp.threshold.setValueAtTime(-14, BP.a.ctx.currentTime);
-    BP.a.comp.knee.setValueAtTime(24, BP.a.ctx.currentTime);
-    BP.a.comp.ratio.setValueAtTime(8, BP.a.ctx.currentTime);
-    BP.a.comp.attack.setValueAtTime(0.003, BP.a.ctx.currentTime);
-    BP.a.comp.release.setValueAtTime(0.2, BP.a.ctx.currentTime);
+    BP.a.comp.threshold.setValueAtTime(-4, BP.a.ctx.currentTime);
+    BP.a.comp.knee.setValueAtTime(10, BP.a.ctx.currentTime);
+    BP.a.comp.ratio.setValueAtTime(6, BP.a.ctx.currentTime);
+    BP.a.comp.attack.setValueAtTime(0.002, BP.a.ctx.currentTime);
+    BP.a.comp.release.setValueAtTime(0.15, BP.a.ctx.currentTime);
+
+    // Post-Compressor Makeup Stage Amplifier for massive perceived loudness
+    BP.a.makeup = BP.a.ctx.createGain();
+    BP.a.makeup.gain.value = BP.a.vol > 10 ? 2.0 : (BP.a.vol > 1 ? 1.35 : 1.0);
 
     BP.a.analyser = BP.a.ctx.createAnalyser();
     BP.a.analyser.fftSize = 256;
@@ -1038,8 +1172,10 @@ function initAudio() {
     if (!BP.a.src && v) {
       BP.a.src = BP.a.ctx.createMediaElementSource(v);
       BP.a.src.connect(BP.a.gain);
-      BP.a.gain.connect(BP.a.comp);
-      BP.a.comp.connect(BP.a.analyser);
+      BP.a.gain.connect(BP.a.presence);
+      BP.a.presence.connect(BP.a.comp);
+      BP.a.comp.connect(BP.a.makeup);
+      BP.a.makeup.connect(BP.a.analyser);
       BP.a.analyser.connect(BP.a.ctx.destination);
     }
   } catch (e) {
@@ -1048,7 +1184,7 @@ function initAudio() {
 }
 
 function setVol(val) {
-  // Volume range 0.0 to 50.0 (up to 5000% volume boost)
+  // Volume range 0.0 to 50.0 (up to 5000% ultra amplification)
   val = Math.max(0, Math.min(50, val));
   BP.a.vol = val;
   const v = $('mainVideo');
@@ -1059,9 +1195,15 @@ function setVol(val) {
   if (!BP.a.ctx && val > 1) {
     initAudio();
   }
-  if (BP.a.gain && BP.a.ctx) {
+  if (BP.a.ctx) {
     try {
-      BP.a.gain.gain.setValueAtTime(val, BP.a.ctx.currentTime);
+      const now = BP.a.ctx.currentTime;
+      if (BP.a.gain) BP.a.gain.gain.setValueAtTime(val, now);
+      if (BP.a.presence) BP.a.presence.gain.setValueAtTime(val > 1 ? Math.min(6, (val - 1) * 0.6) : 0, now);
+      if (BP.a.makeup) {
+        const mk = val <= 1 ? 1.0 : (1.0 + Math.min(1.4, (val - 1) / 35));
+        BP.a.makeup.gain.setValueAtTime(mk, now);
+      }
       if (BP.a.ctx.state === 'suspended' && val > 0) BP.a.ctx.resume().catch(() => {});
     } catch {}
   }
@@ -1423,8 +1565,15 @@ function onFullscreenChange() {
   }
   const ctrls = $('controls');
   if (ctrls) {
-    ctrls.style.opacity = '1';
-    ctrls.style.pointerEvents = 'all';
+    if (BP.screenLocked) {
+      ctrls.style.display = 'none';
+      ctrls.style.opacity = '0';
+      ctrls.style.pointerEvents = 'none';
+    } else {
+      ctrls.style.display = '';
+      ctrls.style.opacity = '1';
+      ctrls.style.pointerEvents = 'all';
+    }
   }
 }
 document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -1436,21 +1585,43 @@ function togglePiP() {
   else v.requestPictureInPicture().catch(() => {});
 }
 
-// ─── 3D / 4D / 5D SENSORY DIMENSIONS ─────────────────────────────────────────
+// ─── 2D / 3D / 4D / 5D SENSORY DIMENSIONS (Live 60fps Engine) ──────────────────
+let dimAnimId = null;
+
+function stopDimAnimation() {
+  if (dimAnimId) {
+    cancelAnimationFrame(dimAnimId);
+    dimAnimId = null;
+  }
+}
+
 function setDim(mode) {
+  stopDimAnimation();
   BP.v.dim = mode;
   const wrap = $('videoWrap');
   const v = $('mainVideo');
-  if (wrap) {
-    wrap.classList.remove('mode-3d', 'mode-4d', 'mode-5d');
-  }
-  if (v) {
-    v.style.animation = '';
-  }
+
+  if (wrap) wrap.classList.remove('mode-3d', 'mode-4d', 'mode-5d');
+  if (v) v.style.animation = '';
+
+  // Highlight active dimension card in #m3D
+  ['off', '3d', '4d', '5d'].forEach(k => {
+    const card = $('dimCard-' + k);
+    if (card) card.classList.toggle('active', k === mode);
+  });
 
   if (mode === '3d') {
     if (wrap) wrap.classList.add('mode-3d');
     BP.orbit.active = true;
+    // Give immediate visible 3D depth on click if currently flat
+    if (BP.v.rx === 0 && BP.v.ry === 0 && BP.v.rz === 0) {
+      BP.v.rx = 8;
+      BP.v.ry = -12;
+      if ($('slPitch')) $('slPitch').value = 8;
+      if ($('slYaw'))   $('slYaw').value = -12;
+      if ($('sPitch'))  $('sPitch').textContent = '8°';
+      if ($('sYaw'))    $('sYaw').textContent = '-12°';
+    }
     if ($('orbitHUD')) $('orbitHUD').classList.remove('hidden');
     applyOrbit();
     showHUD('🌐', '3D SPATIAL ORBIT');
@@ -1458,21 +1629,48 @@ function setDim(mode) {
     if (wrap) wrap.classList.add('mode-4d');
     BP.orbit.active = false;
     if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
-    if (v) v.style.transform = '';
     showHUD('✨', '4D SENSORY WAVE ACTIVE');
+    const start = performance.now();
+    const tick4D = now => {
+      if (BP.v.dim !== '4d') return;
+      const t = (now - start) / 1000;
+      const rx = (Math.sin(t * 1.4) * 7).toFixed(2);
+      const ry = (Math.cos(t * 1.1) * 9).toFixed(2);
+      const rz = (Math.sin(t * 0.8) * 1.8).toFixed(2);
+      const ty = (Math.sin(t * 1.6) * 6).toFixed(2);
+      if (v) {
+        v.style.transform = `perspective(950px) translateY(${ty}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(0.96)`;
+      }
+      dimAnimId = requestAnimationFrame(tick4D);
+    };
+    dimAnimId = requestAnimationFrame(tick4D);
   } else if (mode === '5d') {
     if (wrap) wrap.classList.add('mode-5d');
     BP.orbit.active = false;
     if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
-    if (v) v.style.transform = '';
     showHUD('🌀', '5D COSMIC VORTEX ACTIVE');
+    const start = performance.now();
+    const tick5D = now => {
+      if (BP.v.dim !== '5d') return;
+      const t = (now - start) / 1000;
+      const rx = (Math.sin(t * 2.1) * 12).toFixed(2);
+      const ry = (Math.cos(t * 1.7) * 15).toFixed(2);
+      const rz = (Math.sin(t * 1.3) * 4).toFixed(2);
+      const tz = (Math.sin(t * 2.4) * 35).toFixed(2);
+      const sk = (Math.sin(t * 1.9) * 2.5).toFixed(2);
+      if (v) {
+        v.style.transform = `perspective(600px) translateZ(${tz}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) skewX(${sk}deg) scale(0.92)`;
+      }
+      dimAnimId = requestAnimationFrame(tick5D);
+    };
+    dimAnimId = requestAnimationFrame(tick5D);
   } else {
     // 2D Normal
     BP.v.dim = 'off';
     BP.orbit.active = false;
     if ($('orbitHUD')) $('orbitHUD').classList.add('hidden');
     if (v) {
-      v.style.transform = '';
+      v.style.transform = BP.v.scale && BP.v.scale !== 1 ? `scale(${BP.v.scale})` : '';
       v.style.animation = '';
     }
     showHUD('📺', '2D NORMAL STUDIO');
@@ -1483,7 +1681,7 @@ function setDim(mode) {
 function applyOrbit() {
   const v = $('mainVideo'); if (!v) return;
   if (BP.v.dim !== '3d') return;
-  v.style.transform = `perspective(${BP.v.curv}px) rotateX(${BP.v.rx}deg) rotateY(${BP.v.ry}deg) rotateZ(${BP.v.rz}deg)`;
+  v.style.transform = `perspective(${BP.v.curv}px) rotateX(${BP.v.rx}deg) rotateY(${BP.v.ry}deg) rotateZ(${BP.v.rz}deg) scale(0.95)`;
   if ($('oPitch')) $('oPitch').textContent = Math.round(BP.v.rx);
   if ($('oYaw'))   $('oYaw').textContent   = Math.round(BP.v.ry);
   if ($('oRoll'))  $('oRoll').textContent  = Math.round(BP.v.rz);
@@ -1493,7 +1691,12 @@ function reset3D() {
   BP.v.rx = 0; BP.v.ry = 0; BP.v.rz = 0;
   ['slPitch', 'slYaw', 'slRoll'].forEach(id => { const el = $(id); if (el) el.value = 0; });
   ['sPitch', 'sYaw', 'sRoll'].forEach(id => { const el = $(id); if (el) el.textContent = '0°'; });
-  applyOrbit(); flash('🔄 3D RESET');
+  if ($('oPitch')) $('oPitch').textContent = '0';
+  if ($('oYaw'))   $('oYaw').textContent   = '0';
+  if ($('oRoll'))  $('oRoll').textContent  = '0';
+  const v = $('mainVideo');
+  if (v) v.style.transform = BP.v.dim === '3d' ? `perspective(${BP.v.curv}px)` : '';
+  flash('🔄 3D RESET');
 }
 
 function setupOrbit() {
@@ -2366,41 +2569,104 @@ function buildProfileBorders() {
   });
 }
 
-// ─── SUBTITLE FONTS (30+) ─────────────────────────────────────────────────────
+// ─── SUBTITLE FONTS (76+ Typography Styles) ────────────────────────────────────
 const SUB_FONTS = [
-  { id:'inter',        name:'Inter',            css:"'Inter',sans-serif" },
-  { id:'orbitron',     name:'Orbitron',          css:"'Orbitron',sans-serif" },
-  { id:'jetbrains',    name:'JetBrains Mono',    css:"'JetBrains Mono',monospace" },
-  { id:'roboto',       name:'Roboto',            css:"'Roboto',sans-serif" },
-  { id:'lato',         name:'Lato',              css:"'Lato',sans-serif" },
-  { id:'montserrat',   name:'Montserrat',        css:"'Montserrat',sans-serif" },
-  { id:'opensans',     name:'Open Sans',         css:"'Open Sans',sans-serif" },
-  { id:'raleway',      name:'Raleway',           css:"'Raleway',sans-serif" },
-  { id:'poppins',      name:'Poppins',           css:"'Poppins',sans-serif" },
-  { id:'nunito',       name:'Nunito',            css:"'Nunito',sans-serif" },
-  { id:'ubuntu',       name:'Ubuntu',            css:"'Ubuntu',sans-serif" },
-  { id:'exo',          name:'Exo 2',             css:"'Exo 2',sans-serif" },
-  { id:'rajdhani',     name:'Rajdhani',          css:"'Rajdhani',sans-serif" },
-  { id:'russo',        name:'Russo One',         css:"'Russo One',sans-serif" },
-  { id:'audiowide',    name:'Audiowide',         css:"'Audiowide',sans-serif" },
-  { id:'righteous',    name:'Righteous',         css:"'Righteous',cursive" },
-  { id:'oswald',       name:'Oswald',            css:"'Oswald',sans-serif" },
-  { id:'playfair',     name:'Playfair Display',  css:"'Playfair Display',serif" },
-  { id:'merriweather', name:'Merriweather',      css:"'Merriweather',serif" },
-  { id:'cinzel',       name:'Cinzel',            css:"'Cinzel',serif" },
-  { id:'dancing',      name:'Dancing Script',    css:"'Dancing Script',cursive" },
-  { id:'pacifico',     name:'Pacifico',          css:"'Pacifico',cursive" },
-  { id:'lobster',      name:'Lobster',           css:"'Lobster',cursive" },
-  { id:'satisfy',      name:'Satisfy',           css:"'Satisfy',cursive" },
-  { id:'caveat',       name:'Caveat',            css:"'Caveat',cursive" },
-  { id:'sourcecodepro',name:'Source Code Pro',   css:"'Source Code Pro',monospace" },
-  { id:'firacode',     name:'Fira Code',         css:"'Fira Code',monospace" },
-  { id:'cousine',      name:'Cousine',           css:"'Cousine',monospace" },
-  { id:'georgia',      name:'Georgia',           css:"Georgia,serif" },
-  { id:'verdana',      name:'Verdana',           css:"Verdana,sans-serif" },
-  { id:'impact',       name:'Impact',            css:"Impact,sans-serif" },
-  { id:'arial',        name:'Arial',             css:"Arial,sans-serif" },
-  { id:'tahoma',       name:'Tahoma',            css:"Tahoma,sans-serif" }
+  // Modern Clean Sans
+  { id:'inter',          name:'Inter',              css:"'Inter',sans-serif" },
+  { id:'roboto',         name:'Roboto',             css:"'Roboto',sans-serif" },
+  { id:'poppins',        name:'Poppins',            css:"'Poppins',sans-serif" },
+  { id:'montserrat',     name:'Montserrat',         css:"'Montserrat',sans-serif" },
+  { id:'opensans',       name:'Open Sans',          css:"'Open Sans',sans-serif" },
+  { id:'lato',           name:'Lato',               css:"'Lato',sans-serif" },
+  { id:'nunito',         name:'Nunito',             css:"'Nunito',sans-serif" },
+  { id:'raleway',        name:'Raleway',            css:"'Raleway',sans-serif" },
+  { id:'ubuntu',         name:'Ubuntu',             css:"'Ubuntu',sans-serif" },
+  { id:'rubik',          name:'Rubik',              css:"'Rubik',sans-serif" },
+  { id:'worksans',       name:'Work Sans',          css:"'Work Sans',sans-serif" },
+  { id:'quicksand',      name:'Quicksand',          css:"'Quicksand',sans-serif" },
+  { id:'dmsans',         name:'DM Sans',            css:"'DM Sans',sans-serif" },
+  { id:'plusjakarta',    name:'Plus Jakarta Sans',  css:"'Plus Jakarta Sans',sans-serif" },
+  { id:'manrope',        name:'Manrope',            css:"'Manrope',sans-serif" },
+  { id:'outfit',         name:'Outfit',             css:"'Outfit',sans-serif" },
+  { id:'spacegrotesk',   name:'Space Grotesk',      css:"'Space Grotesk',sans-serif" },
+  { id:'barlow',         name:'Barlow',             css:"'Barlow',sans-serif" },
+  { id:'mulish',         name:'Mulish',             css:"'Mulish',sans-serif" },
+  { id:'karla',          name:'Karla',              css:"'Karla',sans-serif" },
+  { id:'cabin',          name:'Cabin',              css:"'Cabin',sans-serif" },
+  { id:'jost',           name:'Jost',               css:"'Jost',sans-serif" },
+  { id:'josefinsans',    name:'Josefin Sans',       css:"'Josefin Sans',sans-serif" },
+  { id:'arimo',          name:'Arimo',              css:"'Arimo',sans-serif" },
+  { id:'heebo',          name:'Heebo',              css:"'Heebo',sans-serif" },
+  { id:'figtree',        name:'Figtree',            css:"'Figtree',sans-serif" },
+  { id:'lexend',         name:'Lexend',             css:"'Lexend',sans-serif" },
+  { id:'comfortaa',      name:'Comfortaa',          css:"'Comfortaa',cursive" },
+  { id:'fredoka',        name:'Fredoka',            css:"'Fredoka',sans-serif" },
+  // Sci-Fi, Cyber & Gaming
+  { id:'orbitron',       name:'Orbitron',           css:"'Orbitron',sans-serif" },
+  { id:'exo',            name:'Exo 2',              css:"'Exo 2',sans-serif" },
+  { id:'rajdhani',       name:'Rajdhani',           css:"'Rajdhani',sans-serif" },
+  { id:'russo',          name:'Russo One',          css:"'Russo One',sans-serif" },
+  { id:'audiowide',      name:'Audiowide',          css:"'Audiowide',sans-serif" },
+  { id:'chakrapetch',    name:'Chakra Petch',       css:"'Chakra Petch',sans-serif" },
+  { id:'syncopate',      name:'Syncopate',          css:"'Syncopate',sans-serif" },
+  { id:'michroma',       name:'Michroma',           css:"'Michroma',sans-serif" },
+  { id:'electrolize',    name:'Electrolize',        css:"'Electrolize',sans-serif" },
+  { id:'silkscreen',     name:'Silkscreen',         css:"'Silkscreen',monospace" },
+  { id:'pressstart',     name:'Press Start 2P',     css:"'Press Start 2P',monospace" },
+  { id:'saira',          name:'Saira',              css:"'Saira',sans-serif" },
+  { id:'oxanium',        name:'Oxanium',            css:"'Oxanium',sans-serif" },
+  { id:'jura',           name:'Jura',               css:"'Jura',sans-serif" },
+  { id:'syne',           name:'Syne',               css:"'Syne',sans-serif" },
+  // Cinema Serif & Classical Luxury
+  { id:'playfair',       name:'Playfair Display',   css:"'Playfair Display',serif" },
+  { id:'merriweather',   name:'Merriweather',       css:"'Merriweather',serif" },
+  { id:'cinzel',         name:'Cinzel',             css:"'Cinzel',serif" },
+  { id:'lora',           name:'Lora',               css:"'Lora',serif" },
+  { id:'ptserif',        name:'PT Serif',           css:"'PT Serif',serif" },
+  { id:'crimsontext',    name:'Crimson Text',       css:"'Crimson Text',serif" },
+  { id:'librebaskerv',   name:'Libre Baskerville',  css:"'Libre Baskerville',serif" },
+  { id:'cormorant',      name:'Cormorant Garamond', css:"'Cormorant Garamond',serif" },
+  { id:'ebgaramond',     name:'EB Garamond',        css:"'EB Garamond',serif" },
+  { id:'abrilfatface',   name:'Abril Fatface',      css:"'Abril Fatface',cursive" },
+  { id:'bodonimoda',     name:'Bodoni Moda',        css:"'Bodoni Moda',serif" },
+  // Bold Cinema & Action Titles
+  { id:'righteous',      name:'Righteous',          css:"'Righteous',cursive" },
+  { id:'oswald',         name:'Oswald',             css:"'Oswald',sans-serif" },
+  { id:'bebasneue',      name:'Bebas Neue',         css:"'Bebas Neue',sans-serif" },
+  { id:'anton',          name:'Anton',              css:"'Anton',sans-serif" },
+  { id:'bangers',        name:'Bangers',            css:"'Bangers',cursive" },
+  { id:'blackopsone',    name:'Black Ops One',      css:"'Black Ops One',cursive" },
+  { id:'bungee',         name:'Bungee',             css:"'Bungee',cursive" },
+  { id:'titanone',       name:'Titan One',          css:"'Titan One',cursive" },
+  { id:'lilitaone',      name:'Lilita One',         css:"'Lilita One',cursive" },
+  { id:'teko',           name:'Teko',               css:"'Teko',sans-serif" },
+  // Handwritten, Brush & Signature
+  { id:'dancing',        name:'Dancing Script',     css:"'Dancing Script',cursive" },
+  { id:'pacifico',       name:'Pacifico',           css:"'Pacifico',cursive" },
+  { id:'lobster',        name:'Lobster',            css:"'Lobster',cursive" },
+  { id:'satisfy',        name:'Satisfy',            css:"'Satisfy',cursive" },
+  { id:'caveat',         name:'Caveat',             css:"'Caveat',cursive" },
+  { id:'greatvibes',     name:'Great Vibes',        css:"'Great Vibes',cursive" },
+  { id:'sacramento',     name:'Sacramento',         css:"'Sacramento',cursive" },
+  { id:'kaushanscript',  name:'Kaushan Script',     css:"'Kaushan Script',cursive" },
+  { id:'permanentmk',    name:'Permanent Marker',   css:"'Permanent Marker',cursive" },
+  { id:'indieflower',    name:'Indie Flower',       css:"'Indie Flower',cursive" },
+  { id:'shadowsintol',   name:'Shadows Into Light', css:"'Shadows Into Light',cursive" },
+  { id:'amaticsc',       name:'Amatic SC',          css:"'Amatic SC',cursive" },
+  { id:'patrickhand',    name:'Patrick Hand',       css:"'Patrick Hand',cursive" },
+  // Mono & System Classic
+  { id:'jetbrains',      name:'JetBrains Mono',     css:"'JetBrains Mono',monospace" },
+  { id:'sourcecodepro',  name:'Source Code Pro',    css:"'Source Code Pro',monospace" },
+  { id:'firacode',       name:'Fira Code',          css:"'Fira Code',monospace" },
+  { id:'spacemono',      name:'Space Mono',         css:"'Space Mono',monospace" },
+  { id:'ibmplexmono',    name:'IBM Plex Mono',      css:"'IBM Plex Mono',monospace" },
+  { id:'inconsolata',    name:'Inconsolata',        css:"'Inconsolata',monospace" },
+  { id:'cousine',        name:'Cousine',            css:"'Cousine',monospace" },
+  { id:'georgia',        name:'Georgia',            css:"Georgia,serif" },
+  { id:'verdana',        name:'Verdana',            css:"Verdana,sans-serif" },
+  { id:'impact',         name:'Impact',             css:"Impact,sans-serif" },
+  { id:'arial',          name:'Arial',              css:"Arial,sans-serif" },
+  { id:'tahoma',         name:'Tahoma',             css:"Tahoma,sans-serif" }
 ];
 
 function buildSubFonts() {
@@ -2515,16 +2781,17 @@ function ctxAction(fn) {
   if (typeof fn === 'function') fn();
 }
 
-// ─── MOUSE SCROLL = VOLUME (Up to 1000% Boost) ──────────────────────────────
+// ─── MOUSE SCROLL = VOLUME (Up to 5000% Ultra Amplification) ──────────────────
 function setupScrollVolume() {
   const wrap = $('videoWrap'); if (!wrap) return;
   wrap.addEventListener('wheel', e => {
     e.preventDefault();
     if (BP.screenLocked) { showLockedHint(); return; }
-    const delta = e.deltaY < 0 ? 0.1 : -0.1;
-    const nv = Math.max(0, Math.min(10, +(BP.a.vol + delta).toFixed(2)));
+    const step = BP.a.vol >= 10 ? 2.0 : (BP.a.vol >= 2 ? 0.5 : 0.1);
+    const delta = e.deltaY < 0 ? step : -step;
+    const nv = Math.max(0, Math.min(50, +(BP.a.vol + delta).toFixed(2)));
     setVol(nv);
-    showHUD(delta > 0 ? '🔊' : '🔉', Math.round(nv * 100) + (nv > 1 ? '% BOOST' : '%'));
+    showHUD(delta > 0 ? '🔊' : '🔉', Math.round(nv * 100) + (nv > 1 ? '% ULTRA BOOST' : '%'));
   }, { passive: false });
 }
 
@@ -2664,7 +2931,13 @@ function openM(id) {
   if (id === 'mAppearance') buildShapes();
   if (id === 'mSubtitle')   { buildSubFonts(); buildSubColors(); buildSubBgColors(); }
   if (id === 'mGenreLists') renderGenreListsModal();
-  if (id === 'mProfile')    buildProfileBorders();
+  if (id === 'mProfile')    { applyProfileUI(); switchPfTab('overview'); }
+  if (id === 'm3D') {
+    ['off', '3d', '4d', '5d'].forEach(k => {
+      const card = $('dimCard-' + k);
+      if (card) card.classList.toggle('active', k === (BP.v.dim || 'off'));
+    });
+  }
 }
 
 function closeM(id) { const m = $(id); if (m) m.classList.add('hidden'); }
@@ -2808,8 +3081,20 @@ function setupKeyboard() {
       case 'ArrowRight': e.preventDefault(); seekBy(+10); break;
       case 'KeyL': e.preventDefault(); toggleScreenLock(); break;
       case 'Backslash': e.preventDefault(); toggleSidebar(); break;
-      case 'ArrowUp':    e.preventDefault(); setVol(Math.min(50, +(BP.a.vol + 0.1).toFixed(2))); showHUD('🔊', Math.round(BP.a.vol * 100) + (BP.a.vol > 1 ? '% BOOST' : '%')); break;
-      case 'ArrowDown':  e.preventDefault(); setVol(Math.max(0, +(BP.a.vol - 0.1).toFixed(2))); showHUD('🔉', Math.round(BP.a.vol * 100) + '%'); break;
+      case 'ArrowUp': {
+        e.preventDefault();
+        const step = BP.a.vol >= 10 ? 2.5 : (BP.a.vol >= 2 ? 0.5 : 0.1);
+        setVol(Math.min(50, +(BP.a.vol + step).toFixed(2)));
+        showHUD('🔊', Math.round(BP.a.vol * 100) + (BP.a.vol > 1 ? '% ULTRA BOOST' : '%'));
+        break;
+      }
+      case 'ArrowDown': {
+        e.preventDefault();
+        const step = BP.a.vol > 10 ? 2.5 : (BP.a.vol > 2 ? 0.5 : 0.1);
+        setVol(Math.max(0, +(BP.a.vol - step).toFixed(2)));
+        showHUD('🔉', Math.round(BP.a.vol * 100) + '%');
+        break;
+      }
       case 'KeyM': e.preventDefault(); toggleMute(); break;
       case 'KeyF': e.preventDefault(); toggleFullscreen(); break;
       case 'KeyS': e.preventDefault(); stopPlayback(); break;
@@ -3056,13 +3341,14 @@ function setupAutoHideControls() {
 
 // ─── PROFILE STUDIO CUSTOMIZATION ENGINE ─────────────────────────────
 function switchPfTab(tabKey) {
-  const tabs = ['shapes', 'borders', 'sliders', 'filters'];
+  const tabs = ['overview', 'edit', 'shapes', 'borders', 'sliders', 'filters'];
   tabs.forEach(t => {
     const el = $('pfTab' + t.charAt(0).toUpperCase() + t.slice(1));
     if (el) el.classList.toggle('active', t === tabKey);
   });
   $$('.pf-tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('onclick').includes(tabKey));
+    const attr = btn.getAttribute('onclick') || '';
+    btn.classList.toggle('active', attr.includes("'" + tabKey + "'"));
   });
 }
 
@@ -3180,7 +3466,7 @@ function applyProfileCustomStyles() {
     borderStyle = 'ridge';
   }
 
-  const finalStyle = `${radiusCss};border:${width}px ${borderStyle} ${color};${extraShadow};filter:${filter};width:100%;height:100%;object-fit:cover;`;
+  const finalStyle = `${radiusCss};border:${width}px ${borderStyle} ${color};${extraShadow};filter:${filter};width:100%;height:100%;object-fit:cover;animation:none;transform:none;`;
 
   const avPrev = $('avPrev');
   if (avPrev) avPrev.style.cssText = finalStyle;
@@ -3194,10 +3480,11 @@ function applyProfileCustomStyles() {
 }
 
 function removeAvatarPhoto() {
-  BP.profile.avatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='36' r='24' fill='%2306b6d4'/%3E%3Ccircle cx='50' cy='96' r='34' fill='%2306b6d4'/%3E%3C/svg%3E";
+  BP.profile.avatar = 'icons/avatar.png';
   const avPrev = $('avPrev'); if (avPrev) avPrev.src = BP.profile.avatar;
   const avatarImg = $('avatarImg'); if (avatarImg) avatarImg.src = BP.profile.avatar;
   applyProfileCustomStyles();
+  saveProfileToIndexedDB(BP.profile);
   flash('📷 PHOTO RESET TO DEFAULT');
 }
 

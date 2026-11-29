@@ -78,8 +78,23 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   pointer-events: none;
 }
 
-/* Boot logo */
-.boot-logo { position: relative; width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; }
+/* Boot logo - Medium size galaxy emblem */
+.boot-logo { position: relative; width: 118px; height: 118px; display: flex; align-items: center; justify-content: center; }
+.boot-logo-medium {
+  width: 120px;
+  height: 120px;
+  border-radius: 28px;
+  padding: 6px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.16) 0%, transparent 72%);
+  box-shadow: 0 0 36px rgba(6, 182, 212, 0.25), 0 0 60px rgba(129, 140, 248, 0.15);
+}
+.boot-galaxy-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 22px;
+  display: block;
+}
 .bl-ring { position: absolute; inset: 0; border: 2px solid transparent; border-radius: 50%; }
 .bl-ring:nth-child(1) { border-top-color: var(--ac); animation: spin 1.6s linear infinite; }
 .bl-ring:nth-child(2) { inset: 10px; border-bottom-color: var(--ac2); animation: spin 2.4s linear infinite reverse; }
@@ -198,10 +213,12 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   display: flex; align-items: center; justify-content: center;
   font-family: var(--orb); font-size: 13px; font-weight: 900; color: #000;
   box-shadow: 0 0 10px var(--ac-glow);
-  transition: transform var(--dur);
+  animation: none !important;
+  transform: none !important;
+  transition: box-shadow var(--dur);
 }
 .hdr-logo:hover .hdr-logo-icon {
-  transform: scale(1.08);
+  box-shadow: 0 0 16px var(--ac);
 }
 .hdr-logo-text {
   font-family: var(--orb); font-size: 11px; font-weight: 900;
@@ -248,10 +265,12 @@ select option { background: var(--bg3) !important; color: var(--text) !important
 }
 .hdr-avatar img {
   width: 100%; height: 100%; object-fit: cover;
-  transition: transform var(--dur);
+  animation: none !important;
+  transform: none !important;
+  transition: opacity var(--dur);
 }
 .hdr-avatar:hover img {
-  transform: scale(1.08);
+  opacity: 0.9;
 }
 
 /* ─── BODY ───────────────────────────────────────────────────────────────────── */
@@ -1165,79 +1184,55 @@ select option { background: var(--bg3) !important; color: var(--text) !important
 
 
 /* ================================================================
-   SCREEN LOCK STYLING & FLOATING CONTROLS
+   SCREEN LOCK STYLING & FLOATING UNLOCK PILL
    ================================================================ */
 .floating-lock {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 9999;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(10, 15, 26, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1.5px solid var(--ac);
-  color: var(--ac);
-  font-size: 17px;
-  display: flex;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  width: auto !important;
+  height: auto !important;
+  background: rgba(12, 16, 26, 0.94);
+  border: 1.5px solid var(--ac);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), 0 0 18px var(--ac-glow);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap !important;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7), 0 0 12px var(--ac-glow);
-  transition: transform 0.2s, background 0.2s;
-  animation: lockPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes lockPulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7), 0 0 12px var(--ac-glow); }
-  50% { transform: scale(1.05); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), 0 0 20px var(--ac-glow); }
+  backdrop-filter: blur(16px);
+  animation: lockPulseGlow 2.5s infinite ease-in-out;
+  pointer-events: all !important;
+  user-select: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
 .floating-lock:hover {
-  transform: scale(1.12);
   background: rgba(6, 182, 212, 0.25);
   color: #fff;
+  transform: translateX(-50%) scale(1.04);
 }
 
-/* Screen locked states - Distraction-Proof Cinema Lock */
-.screen-locked #controls,
-#stage:fullscreen.screen-locked #controls,
-#stage:-webkit-full-screen.screen-locked #controls,
-#stage.screen-locked #controls,
-.screen-locked #stage #controls,
-.screen-locked #scrubWrap,
-.screen-locked #ctrlTimeSummary,
-.screen-locked #scrubTime,
-.screen-locked #scrubRemain,
-.screen-locked #nowPlayingPill,
-.screen-locked #hud {
+.floating-lock.hidden {
   display: none !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translateY(200px) !important;
 }
 
-.screen-locked #hdr {
-  transform: translateY(-100%);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+@keyframes lockPulseGlow {
+  0%, 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 12px var(--ac-glow); border-color: rgba(6, 182, 212, 0.65); }
+  50% { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.95), 0 0 24px var(--ac); border-color: var(--ac); }
 }
 
-.screen-locked #miniNav {
-  transform: translateX(-100%);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-}
-
-.screen-locked #playlistPanel,
-.screen-locked #quickSettingsPop,
-.screen-locked #subQuickPanel,
-.screen-locked #togglesBar {
-  display: none !important;
-}
+.floating-lock .fl-icon { font-size: 14px; }
+.floating-lock .fl-text { letter-spacing: 0.4px; white-space: nowrap; }
 
 /* Sidebar Toggle */
 #miniNav {
@@ -1268,48 +1263,6 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   letter-spacing: 0.5px;
   padding: 0 8px;
 }
-
-/* Floating Lock Indicator Button (Never blocks movie while playing) */
-.floating-lock {
-  position: absolute;
-  top: 18px;
-  right: 22px;
-  left: auto;
-  transform: none;
-  z-index: 99999;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  background: rgba(16, 20, 30, 0.92);
-  border: 1px solid rgba(6, 182, 212, 0.7);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 14px rgba(6, 182, 212, 0.3);
-  border-radius: 20px;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap !important;
-  cursor: pointer;
-  backdrop-filter: blur(16px);
-  animation: lockPulseGlow 2.5s infinite ease-in-out;
-  pointer-events: all !important;
-  user-select: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.floating-lock.hidden {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: translateY(-6px) !important;
-}
-
-@keyframes lockPulseGlow {
-  0%, 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 12px rgba(6, 182, 212, 0.3); border-color: rgba(6, 182, 212, 0.6); }
-  50% { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.95), 0 0 24px rgba(6, 182, 212, 0.8); border-color: rgba(6, 182, 212, 1); }
-}
-
-.floating-lock .fl-icon { font-size: 14px; }
-.floating-lock .fl-text { letter-spacing: 0.4px; white-space: nowrap; }
 
 /* Quick Cinema Settings Popover */
 .quick-settings-pop {
@@ -2126,4 +2079,80 @@ select option { background: var(--bg3) !important; color: var(--text) !important
 .frame-none {
   box-shadow: none !important;
   outline: none !important;
+}
+
+/* ─── SIDE-DOCKED 3D/4D/5D MODAL & ACTIVE CARDS ─────────────────────────── */
+.modal-side-dock {
+  background: rgba(0, 0, 0, 0.16) !important;
+  backdrop-filter: none !important;
+  justify-content: flex-end !important;
+  padding-right: 18px !important;
+}
+.dim-card.active {
+  border-color: var(--ac) !important;
+  background: rgba(6, 182, 212, 0.14) !important;
+  box-shadow: 0 0 18px var(--ac-glow), inset 0 0 12px rgba(6, 182, 212, 0.12) !important;
+  transform: translateY(-2px);
+}
+#videoWrap {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+.mode-3d #mainVideo {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), 0 0 28px var(--ac-glow) !important;
+}
+.mode-4d #videoWrap,
+#videoWrap.mode-4d {
+  background: radial-gradient(circle at center, rgba(251, 191, 36, 0.08), transparent 70%);
+}
+.mode-4d #mainVideo {
+  box-shadow: 0 20px 55px rgba(251, 191, 36, 0.25), 0 0 36px rgba(6, 182, 212, 0.3) !important;
+  border-radius: var(--frame-radius, 12px);
+}
+.mode-5d #videoWrap,
+#videoWrap.mode-5d {
+  background: radial-gradient(circle at center, rgba(236, 72, 153, 0.14), rgba(124, 58, 237, 0.08), transparent 75%);
+}
+.mode-5d #mainVideo {
+  box-shadow: 0 0 50px rgba(236, 72, 153, 0.45), 0 0 90px rgba(124, 58, 237, 0.35) !important;
+  border-radius: var(--frame-radius, 14px);
+}
+
+/* ─── DISTRACTION-PROOF SCREEN LOCK OVERRIDES (FULLSCREEN & WINDOWED) ───── */
+body.screen-locked #controls,
+body.screen-locked #scrubWrap,
+body.screen-locked #ctrlTimeSummary,
+body.screen-locked #scrubTime,
+body.screen-locked #scrubRemain,
+body.screen-locked #nowPlayingPill,
+body.screen-locked #togglesBar,
+body.screen-locked #hdr,
+body.screen-locked #miniNav,
+body.screen-locked #playlistPanel,
+body.screen-locked #quickSettingsPop,
+body.screen-locked #subQuickPanel,
+#shell.screen-locked #controls,
+#shell.screen-locked #scrubWrap,
+#shell.screen-locked #ctrlTimeSummary,
+#shell.screen-locked #hdr,
+#shell.screen-locked #miniNav,
+#shell.screen-locked #togglesBar,
+#stage.screen-locked #controls,
+#stage:fullscreen.screen-locked #controls,
+#stage:-webkit-full-screen.screen-locked #controls,
+#stage.vlc-fullscreen.screen-locked #controls,
+#stage:fullscreen.screen-locked #scrubWrap,
+#stage:-webkit-full-screen.screen-locked #scrubWrap,
+#stage:fullscreen.screen-locked #ctrlTimeSummary,
+#stage:-webkit-full-screen.screen-locked #ctrlTimeSummary,
+:fullscreen .screen-locked #controls,
+:-webkit-full-screen .screen-locked #controls {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  transform: translateY(200px) !important;
 }
