@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Amatic+SC:wght@700&family=Anton&family=Arimo:wght@400;700&family=Audiowide&family=Bangers&family=Barlow:wght@400;700&family=Bebas+Neue&family=Black+Ops+One&family=Bodoni+Moda:wght@600&family=Bungee&family=Cabin:wght@400;700&family=Caveat:wght@700&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;800&family=Comfortaa:wght@600&family=Cormorant+Garamond:wght@600&family=Cousine&family=Crimson+Text:wght@600&family=DM+Sans:wght@500;700&family=Dancing+Script:wght@700&family=EB+Garamond:wght@600&family=Electrolize&family=Exo+2:wght@500;700&family=Figtree:wght@500;700&family=Fira+Code:wght@500;700&family=Fredoka:wght@600&family=Great+Vibes&family=Heebo:wght@500;700&family=IBM+Plex+Mono:wght@500&family=Inconsolata:wght@600&family=Indie+Flower&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Josefin+Sans:wght@500;700&family=Jost:wght@500;700&family=Jura:wght@600&family=Karla:wght@500;700&family=Kaushan+Script&family=Lato:wght@400;700&family=Lexend:wght@500;700&family=Libre+Baskerville:wght@700&family=Lilita+One&family=Lobster&family=Lora:wght@600&family=Manrope:wght@500;700&family=Merriweather:wght@400;700&family=Michroma&family=Montserrat:wght@400;700&family=Mulish:wght@500;700&family=Nunito:wght@500;700&family=Open+Sans:wght@400;700&family=Orbitron:wght@600;800;900&family=Oswald:wght@500;700&family=Outfit:wght@500;700&family=Oxanium:wght@600;800&family=PT+Serif:wght@700&family=Pacifico&family=Patrick+Hand&family=Permanent+Marker&family=Playfair+Display:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&family=Poppins:wght@400;600;700&family=Press+Start+2P&family=Quicksand:wght@600;700&family=Rajdhani:wght@600;700&family=Raleway:wght@500;700&family=Righteous&family=Roboto:wght@400;700&family=Rubik:wght@500;700&family=Russo+One&family=Sacramento&family=Saira:wght@600;700&family=Satisfy&family=Shadows+Into+Light&family=Silkscreen&family=Source+Code+Pro:wght@600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&family=Syncopate:wght@700&family=Syne:wght@700;800&family=Teko:wght@600;700&family=Titan+One&family=Ubuntu:wght@500;700&family=Work+Sans:wght@500;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=3.6">
+  <link rel="stylesheet" href="styles.css?v=3.7">
 </head>
 <body>
 
@@ -225,6 +225,7 @@
           onpause="onVideoPause()"
           onerror="onVideoError()">
         </video>
+        <canvas id="safeVideoCanvas" class="hidden"></canvas>
 
         <!-- Dropzone -->
         <div id="dropzone"
@@ -382,14 +383,25 @@
 
             <!-- Picture Adjustments -->
             <div class="qsp-group">
-              <div class="qsp-title">☀ Picture Adjustments</div>
+              <div class="qsp-title">☀ Picture Adjustments &amp; Color Fix</div>
               <div class="qsp-sliders">
                 <label>Brightness <span id="qspBrightVal">100%</span>
-                  <input type="range" min="30" max="200" value="100" oninput="BP.v.bright=+this.value;applyFilters();$('qspBrightVal').textContent=this.value+'%'">
+                  <input type="range" id="qspBrightSlider" min="30" max="200" value="100" oninput="BP.v.bright=+this.value;applyFilters();$('qspBrightVal').textContent=this.value+'%'">
                 </label>
                 <label>Contrast <span id="qspContrastVal">100%</span>
-                  <input type="range" min="50" max="200" value="100" oninput="BP.v.contrast=+this.value;applyFilters();$('qspContrastVal').textContent=this.value+'%'">
+                  <input type="range" id="qspContrastSlider" min="50" max="200" value="100" oninput="BP.v.contrast=+this.value;applyFilters();$('qspContrastVal').textContent=this.value+'%'">
                 </label>
+                <label>Saturation <span id="qspSatVal">100%</span>
+                  <input type="range" id="qspSatSlider" min="0" max="200" value="100" oninput="BP.v.sat=+this.value;applyFilters();$('qspSatVal').textContent=this.value+'%'">
+                </label>
+                <label>Hue Rotate <span id="qspHueVal">0°</span>
+                  <input type="range" id="qspHueSlider" min="0" max="360" value="0" oninput="BP.v.hue=+this.value;applyFilters();$('qspHueVal').textContent=this.value+'°'">
+                </label>
+              </div>
+              <div class="qsp-row" style="margin-top:8px">
+                <button class="qsp-chip" onclick="resetPictureFilters()">🔄 Reset Colors</button>
+                <button class="qsp-chip" onclick="fixBlueTintPreset()">☀ Warm / Fix Blue Tint</button>
+                <button class="qsp-chip" id="btnSafeRender" onclick="toggleSafeVideoRender()">🛡 Safe Render (Fix Blue/GPU)</button>
               </div>
             </div>
 
@@ -691,6 +703,11 @@
         <div class="sg"><label>Contrast</label><input type="range" id="slContr" min="0" max="200" value="100" oninput="BP.v.contrast=+this.value;applyFilters();document.getElementById('vContr').textContent=this.value+'%'"><span class="sg-val" id="vContr">100%</span></div>
         <div class="sg"><label>Saturation</label><input type="range" id="slSat" min="0" max="200" value="100" oninput="BP.v.sat=+this.value;applyFilters();document.getElementById('vSat').textContent=this.value+'%'"><span class="sg-val" id="vSat">100%</span></div>
         <div class="sg"><label>Hue Rotate</label><input type="range" id="slHue" min="0" max="360" value="0" oninput="BP.v.hue=+this.value;applyFilters();document.getElementById('vHue').textContent=this.value+'°'"><span class="sg-val" id="vHue">0°</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn" onclick="resetPictureFilters()">🔄 Reset Picture Colors</button>
+          <button class="btn" onclick="fixBlueTintPreset()">☀ Warm / Fix Blue Cast</button>
+          <button class="btn btn-p" onclick="toggleSafeVideoRender()">🛡 Safe Render Mode</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1556,6 +1573,6 @@
   <kbd id="bpTipKbd" class="bp-tip-kbd"></kbd>
 </div>
 
-<script src="app.js?v=3.6" charset="utf-8"></script>
+<script src="app.js?v=3.7" charset="utf-8"></script>
 </body>
 </html>

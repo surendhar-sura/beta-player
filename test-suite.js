@@ -34,11 +34,13 @@ const iconSvg   = fs.readFileSync(path.join(__dirname, 'icons', 'icon.svg'), 'ut
 assert(indexHtml.length > 50000, 'index.html is complete and well-formed');
 assert(stylesCss.length > 50000, 'styles.css is complete and well-formed');
 assert(appJs.length > 80000, 'app.js is complete and well-formed');
-assert(swJs.includes('beta-player-offline-v3.6'), 'Service Worker bumped to v3.6 with Network-First updates');
+assert(swJs.includes('beta-player-offline-v3.7'), 'Service Worker bumped to v3.7 with Network-First updates');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'avatar.png')), 'icons/avatar.png profile photo exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon.svg')), 'icons/icon.svg exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-192.png')), 'icons/icon-192.png exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-512.png')), 'icons/icon-512.png exists');
+assert(stylesCss.includes('#videoWrap *::selection') && !stylesCss.includes('\n#videoWrap {\n  perspective:'), 'No accidental browser selection tint or forced 3D compositing in 2D video mode');
+assert(appJs.includes('function resetPictureFilters') && appJs.includes('function fixBlueTintPreset') && appJs.includes('function toggleSafeVideoRender'), 'Color reset, blue tint neutralizer, and safe sRGB canvas renderer included');
 
 // 2. Loading Page Galaxy Spin (Medium-Large 160px Size) + Header Static Logo
 console.log('\n--- Test 2: Loading Galaxy Emblem (160px) & Zero Header Spin ---');

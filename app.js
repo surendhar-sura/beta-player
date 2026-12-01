@@ -1458,8 +1458,107 @@ function setQual(q) {
 }
 
 function applyFilters(extraFilter = '') {
-  const v = $('mainVideo'); if (!v) return;
-  v.style.filter = `${extraFilter} brightness(${BP.v.bright}%) contrast(${BP.v.contrast}%) saturate(${BP.v.sat}%) hue-rotate(${BP.v.hue}deg)`.trim();
+  const v = $('mainVideo');
+  const c = $('safeVideoCanvas');
+  const warm = BP.v.sepia ? ` sepia(${BP.v.sepia}%)` : '';
+  const isDefault = !extraFilter && BP.v.bright === 100 && BP.v.contrast === 100 && BP.v.sat === 100 && BP.v.hue === 0 && !BP.v.sepia;
+  const f = isDefault
+    ? ''
+    : `${extraFilter} brightness(${BP.v.bright}%) contrast(${BP.v.contrast}%) saturate(${BP.v.sat}%) hue-rotate(${BP.v.hue}deg)${warm}`.trim();
+  if (v) v.style.filter = f;
+  if (c) c.style.filter = f;
+}
+
+function syncFilterUI() {
+  if ($('slBrightM')) $('slBrightM').value = BP.v.bright;
+  if ($('vBright')) $('vBright').textContent = BP.v.bright + '%';
+  if ($('qspBrightSlider')) $('qspBrightSlider').value = BP.v.bright;
+  if ($('qspBrightVal')) $('qspBrightVal').textContent = BP.v.bright + '%';
+
+  if ($('slContr')) $('slContr').value = BP.v.contrast;
+  if ($('vContr')) $('vContr').textContent = BP.v.contrast + '%';
+  if ($('qspContrastSlider')) $('qspContrastSlider').value = BP.v.contrast;
+  if ($('qspContrastVal')) $('qspContrastVal').textContent = BP.v.contrast + '%';
+
+  if ($('slSat')) $('slSat').value = BP.v.sat;
+  if ($('vSat')) $('vSat').textContent = BP.v.sat + '%';
+  if ($('qspSatSlider')) $('qspSatSlider').value = BP.v.sat;
+  if ($('qspSatVal')) $('qspSatVal').textContent = BP.v.sat + '%';
+
+  if ($('slHue')) $('slHue').value = BP.v.hue;
+  if ($('vHue')) $('vHue').textContent = BP.v.hue + '°';
+  if ($('qspHueSlider')) $('qspHueSlider').value = BP.v.hue;
+  if ($('qspHueVal')) $('qspHueVal').textContent = BP.v.hue + '°';
+}
+
+function resetPictureFilters() {
+  BP.v.bright = 100;
+  BP.v.contrast = 100;
+  BP.v.sat = 100;
+  BP.v.hue = 0;
+  BP.v.sepia = 0;
+  applyFilters();
+  syncFilterUI();
+  showHUD('🔄', 'ORIGINAL COLORS RESTORED');
+}
+
+function fixBlueTintPreset() {
+  // Neutralizes cold/blue cast on washed-out prints
+  BP.v.sepia = BP.v.sepia ? 0 : 28;
+  BP.v.contrast = BP.v.sepia ? 108 : 100;
+  BP.v.sat = BP.v.sepia ? 112 : 100;
+  applyFilters();
+  syncFilterUI();
+  showHUD('☀️', BP.v.sepia ? 'WARM COLOR FIX ON' : 'ORIGINAL COLORS RESTORED');
+}
+
+let safeRenderRafId = null;
+BP.v.safeRender = false;
+
+function toggleSafeVideoRender() {
+  const v = $('mainVideo');
+  const c = $('safeVideoCanvas');
+  const btn = $('btnSafeRender');
+  if (!v || !c) return;
+
+  BP.v.safeRender = !BP.v.safeRender;
+  if (btn) btn.classList.toggle('active', BP.v.safeRender);
+
+  if (BP.v.safeRender) {
+    c.classList.remove('hidden');
+    c.style.display = 'block';
+    c.style.position = 'relative';
+    c.style.zIndex = '1';
+    v.style.opacity = '0';
+    v.style.position = 'absolute';
+    v.style.pointerEvents = 'none';
+    v.style.zIndex = '0';
+
+    const ctx = c.getContext('2d', { alpha: false });
+    const drawFrame = () => {
+      if (!BP.v.safeRender) return;
+      if (v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2) {
+        if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
+          c.width = v.videoWidth;
+          c.height = v.videoHeight;
+        }
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+      }
+      safeRenderRafId = requestAnimationFrame(drawFrame);
+    };
+    safeRenderRafId = requestAnimationFrame(drawFrame);
+    showHUD('🛡️', 'SAFE sRGB CANVAS RENDER ON');
+  } else {
+    if (safeRenderRafId) cancelAnimationFrame(safeRenderRafId);
+    safeRenderRafId = null;
+    c.classList.add('hidden');
+    c.style.display = 'none';
+    v.style.opacity = '1';
+    v.style.position = '';
+    v.style.pointerEvents = '';
+    v.style.zIndex = '';
+    showHUD('🎬', 'STANDARD VIDEO RENDER');
+  }
 }
 
 // ─── SCREEN MODES & CUSTOM FRAME RATIO ────────────────────────────────────────
