@@ -537,6 +537,99 @@ select option { background: var(--bg3) !important; color: var(--text) !important
 /* Controls row */
 #ctrlRow { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
 #ctrlRow::-webkit-scrollbar { display: none; }
+#mobCtrlRow { display: none; }
+
+/* Mobile Orientation & Screen Frame Bottom Sheet */
+.mob-frame-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  width: min(92%, 440px);
+  max-height: calc(100% - 92px);
+  overflow-y: auto;
+  z-index: 38;
+  background: rgba(11, 13, 21, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 12px 14px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.85);
+}
+.mob-frame-sheet::-webkit-scrollbar { width: 4px; }
+.mob-frame-sheet::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 2px; }
+.mfs-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mfs-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text2);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mfs-sec {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text3);
+  margin: 8px 0 6px;
+}
+.mfs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mfs-pill {
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: all 0.15s ease;
+}
+.mfs-pill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.mfs-pill.active {
+  color: #000;
+  background: var(--ac-grad);
+  border-color: var(--ac);
+  font-weight: 700;
+}
+.mfs-custom-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mfs-input {
+  width: 54px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 12px;
+  font-family: var(--mono);
+  text-align: center;
+}
 
 .cb {
   display: flex; align-items: center; justify-content: center;
@@ -1639,26 +1732,6 @@ select option { background: var(--bg3) !important; color: var(--text) !important
     width: 28px; height: 28px; min-width: 28px; min-height: 28px;
   }
 
-  /* Controls mobile adjustments */
-  #controls {
-    padding: 6px 8px env(safe-area-inset-bottom, 6px);
-    gap: 4px;
-  }
-
-  #scrubWrap { gap: 6px; }
-  #scrubTime, #scrubRemain { font-size: 9px; }
-
-  #ctrlRow {
-    justify-content: space-between;
-    gap: 3px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .vol-wrap, #slBright, .ctrl-gap, .ctrl-badge { display: none; }
-  .cb { width: 28px; height: 28px; font-size: 12.5px; flex-shrink: 0; }
-  .cb-play { width: 34px; height: 34px; font-size: 14px; flex-shrink: 0; }
-
   /* Playlist full width drawer on phone */
   #playlistPanel {
     width: 100% !important;
@@ -1854,6 +1927,214 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   opacity: 0 !important;
   transform: translate(-50%, 40px) !important;
   pointer-events: none !important;
+}
+
+/* ================================================================
+   MOBILE-ONLY CINEMA PLAYER VIEW (PORTRAIT & LANDSCAPE PHONES ONLY)
+   Desktop (>768px & >560px height) keeps #ctrlRow completely intact.
+   ================================================================ */
+@media (max-width: 768px), (max-height: 560px) and (orientation: landscape) {
+  /* Hide desktop toolbar row and show mobile-only overlay bar */
+  #ctrlRow { display: none !important; }
+  #mobCtrlRow {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .mob-grp-left,
+  .mob-grp-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mob-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 7px;
+    border-radius: 9px;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 14px;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .mob-btn:active { transform: scale(0.93); }
+  .mob-btn.active {
+    background: rgba(6, 182, 212, 0.24);
+    border-color: var(--ac);
+    color: #fff;
+  }
+
+  .mob-frame-btn {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .mob-frame-btn .mf-ic { font-size: 13px; }
+  .mob-frame-btn .mf-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    font-family: var(--mono);
+    color: var(--ac);
+  }
+
+  .mob-more-btn {
+    font-size: 13px;
+    letter-spacing: 1px;
+    font-weight: 800;
+  }
+
+  .mob-play-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    background: rgba(0, 0, 0, 0.48);
+    color: #fff;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .mob-play-circle:active { transform: scale(0.92); border-color: var(--ac); }
+
+  /* Edge-to-edge dark gradient overlay at bottom of video stage */
+  #stage { position: relative !important; }
+  #videoWrap { flex: 1 !important; width: 100% !important; height: 100% !important; }
+
+  #controls,
+  #stage:fullscreen #controls,
+  #stage:-webkit-full-screen #controls,
+  #stage.vlc-fullscreen #controls,
+  :fullscreen #controls,
+  :-webkit-full-screen #controls {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    transform: none !important;
+    z-index: 25 !important;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.62) 64%, rgba(0, 0, 0, 0) 100%) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    padding: 22px 14px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 7px !important;
+  }
+
+  #stage.idle-hide #controls,
+  #stage:fullscreen.idle-hide #controls,
+  #stage:-webkit-full-screen.idle-hide #controls,
+  #stage.vlc-fullscreen.idle-hide #controls,
+  :fullscreen.idle-hide #controls,
+  :-webkit-full-screen.idle-hide #controls {
+    opacity: 0 !important;
+    transform: translateY(100%) !important;
+    pointer-events: none !important;
+  }
+
+  /* Native mobile scrubber bar with timestamps pinned above ends */
+  #scrubWrap {
+    position: relative;
+    width: 100%;
+    padding-top: 17px;
+    gap: 0;
+  }
+  #scrubTime {
+    position: absolute;
+    left: 2px;
+    top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #f8fafc;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  #scrubRemain {
+    position: absolute;
+    right: 2px;
+    top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #f8fafc;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  #scrubTrack {
+    width: 100%;
+    height: 3.5px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .mob-frame-sheet {
+    bottom: 84px;
+    width: min(94%, 440px);
+    padding: 10px 12px;
+  }
+}
+
+/* CSS Software Forced Orientation Fallback (for iOS / browsers blocking screen.orientation.lock) */
+#stage.mobile-force-landscape,
+#stage.mobile-force-portrait {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100vh !important;
+  width: 100dvh !important;
+  height: 100vw !important;
+  max-width: none !important;
+  max-height: none !important;
+  transform-origin: center center !important;
+  z-index: 1500 !important;
+  background: #000 !important;
+  overflow: hidden !important;
+}
+#stage.mobile-force-landscape {
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+}
+#stage.mobile-force-portrait {
+  transform: translate(-50%, -50%) rotate(-90deg) !important;
+}
+#stage.mobile-force-landscape #ctrlRow,
+#stage.mobile-force-portrait #ctrlRow {
+  display: none !important;
+}
+#stage.mobile-force-landscape #mobCtrlRow,
+#stage.mobile-force-portrait #mobCtrlRow {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+#stage.mobile-force-landscape #controls,
+#stage.mobile-force-portrait #controls {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.62) 64%, rgba(0, 0, 0, 0) 100%) !important;
+  border: none !important;
+  padding: 20px 14px 10px !important;
 }
 
 /* ================================================================
@@ -2360,6 +2641,13 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   border-radius: var(--frame-radius, 14px);
 }
 
+#stage.mobile-force-landscape.idle-hide #controls,
+#stage.mobile-force-portrait.idle-hide #controls {
+  opacity: 0 !important;
+  transform: translateY(100%) !important;
+  pointer-events: none !important;
+}
+
 /* ─── DISTRACTION-PROOF SCREEN LOCK OVERRIDES (FULLSCREEN & WINDOWED) ───── */
 body.screen-locked #controls,
 body.screen-locked #scrubWrap,
@@ -2373,6 +2661,7 @@ body.screen-locked #miniNav,
 body.screen-locked #playlistPanel,
 body.screen-locked #quickSettingsPop,
 body.screen-locked #subQuickPanel,
+body.screen-locked #mobFrameSheet,
 #shell.screen-locked #controls,
 #shell.screen-locked #scrubWrap,
 #shell.screen-locked #ctrlTimeSummary,
@@ -2380,6 +2669,9 @@ body.screen-locked #subQuickPanel,
 #shell.screen-locked #miniNav,
 #shell.screen-locked #togglesBar,
 #stage.screen-locked #controls,
+#stage.screen-locked #mobFrameSheet,
+#stage.mobile-force-landscape.screen-locked #controls,
+#stage.mobile-force-portrait.screen-locked #controls,
 #stage:fullscreen.screen-locked #controls,
 #stage:-webkit-full-screen.screen-locked #controls,
 #stage.vlc-fullscreen.screen-locked #controls,

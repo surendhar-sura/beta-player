@@ -34,7 +34,7 @@ const iconSvg   = fs.readFileSync(path.join(__dirname, 'icons', 'icon.svg'), 'ut
 assert(indexHtml.length > 50000, 'index.html is complete and well-formed');
 assert(stylesCss.length > 50000, 'styles.css is complete and well-formed');
 assert(appJs.length > 80000, 'app.js is complete and well-formed');
-assert(swJs.includes('beta-player-offline-v3.7'), 'Service Worker bumped to v3.7 with Network-First updates');
+assert(swJs.includes('beta-player-offline-v3.8'), 'Service Worker bumped to v3.8 with Network-First updates');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'avatar.png')), 'icons/avatar.png profile photo exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon.svg')), 'icons/icon.svg exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-192.png')), 'icons/icon-192.png exists');
@@ -80,8 +80,8 @@ assert(stylesCss.includes('body.screen-locked #controls') && stylesCss.includes(
 
 // 7. Custom Frame Ratio Conformance
 console.log('\n--- Test 7: Custom Frame Ratio Functionality ---');
-assert(appJs.includes("v.style.objectFit = 'fill'"), 'setCustomRatio applies object-fit: fill for strict ratio conformance');
-assert(appJs.includes("v.style.aspectRatio = `${w}/${h}`"), 'setCustomRatio applies dynamic w:h aspect ratio to video stream');
+assert(appJs.includes("el.style.objectFit = 'fill'") && appJs.includes('function applyExactFrameRatio'), 'applyExactFrameRatio applies proportional pixel box + object-fit: fill for strict ratio conformance');
+assert(appJs.includes("el.style.aspectRatio = `${rw} / ${rh}`"), 'applyExactFrameRatio applies dynamic w:h aspect ratio to both video and safe canvas stream');
 
 // 8. 2D / 3D / 4D / 5D Modes Live Interactive Engine
 console.log('\n--- Test 8: 2D / 3D / 4D / 5D Live Modes ---');
@@ -112,6 +112,14 @@ assert(stylesCss.includes('#subBox') && stylesCss.includes('cursor: grab'), 'sty
 console.log('\n--- Test 12: Chunked Movie Upload Progress (0% -> 100%) ---');
 assert(appJs.includes('putRecord(record)') && appJs.includes('chunked: true') && appJs.includes('tx.onabort'), 'LOCAL_DB saves large movies in chunks with progress callbacks and abort guard');
 assert(appJs.includes('showUploadProgress(pct,') && appJs.includes('✓ Upload Successfully!'), 'Progress advances cleanly chunk-by-chunk up to 100% without stalling at 45%');
+
+// 13. Mobile-Only Cinema Bar, Portrait/Landscape Orientation & Fit/Full/Custom Frame Modes
+console.log('\n--- Test 13: Mobile-Only Controls, Orientation & Frame Modes ---');
+assert(indexHtml.includes('id="mobCtrlRow"') && indexHtml.includes('id="mobFrameSheet"'), 'index.html includes #mobCtrlRow and #mobFrameSheet for mobile-only player UI');
+assert(stylesCss.includes('#mobCtrlRow { display: none; }') && stylesCss.includes('MOBILE-ONLY CINEMA PLAYER VIEW'), 'styles.css keeps #mobCtrlRow hidden on desktop and replaces #ctrlRow on mobile view only');
+assert(stylesCss.includes('#stage.mobile-force-landscape') && stylesCss.includes('#stage.mobile-force-portrait'), 'styles.css provides software CSS rotation fallback for portrait & landscape');
+assert(appJs.includes('async function setScreenOrientation') && appJs.includes('function toggleMobileOrientation') && appJs.includes('function cycleMobileFrameMode'), 'app.js implements orientation lock/fallback, one-tap rotate, and Fit/Full/Custom frame cycling');
+assert(appJs.includes("'full':") && appJs.includes("'fit':") && appJs.includes("'stretch':"), 'setMode supports Fit, Full Screen, Stretch, and custom ratios uniformly');
 
 console.log('\n========================================================');
 console.log(`📊 RESULTS: ${passed} PASSED, ${failures} FAILED`);

@@ -533,7 +533,9 @@ function toggleScreenLock() {
   // Close any popovers
   const qsp = $('quickSettingsPop');
   if (qsp) qsp.classList.add('hidden');
+  closeMobFrameSheet();
 
+  const btnMobLock = $('btnMobLock');
   if (BP.screenLocked) {
     document.body.classList.add('screen-locked');
     if (shell) shell.classList.add('screen-locked');
@@ -541,6 +543,7 @@ function toggleScreenLock() {
     if (ctrls) { ctrls.style.display = 'none'; ctrls.style.opacity = '0'; ctrls.style.pointerEvents = 'none'; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.add('active'); }
+    if (btnMobLock) { btnMobLock.textContent = '🔒'; btnMobLock.classList.add('active'); }
     flash('🔒 FULL-FRAME LOCK ON — Tap or Press L to Unlock');
   } else {
     document.body.classList.remove('screen-locked');
@@ -549,6 +552,7 @@ function toggleScreenLock() {
     if (ctrls) { ctrls.style.display = ''; ctrls.style.opacity = ''; ctrls.style.pointerEvents = ''; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.remove('active'); }
+    if (btnMobLock) { btnMobLock.textContent = '🔒'; btnMobLock.classList.remove('active'); }
     clearTimeout(lockHintTimer);
     flash('🔓 SCREEN UNLOCKED — Controls Restored');
   }
@@ -1283,7 +1287,9 @@ function togglePlay() {
 }
 
 function setPlayIcon(paused) {
-  if ($('playIcon')) $('playIcon').textContent = paused ? '▶' : '⏸';
+  const icon = paused ? '▶' : '⏸';
+  if ($('playIcon')) $('playIcon').textContent = icon;
+  if ($('mobPlayIcon')) $('mobPlayIcon').textContent = icon;
 }
 
 function stopPlayback() {
@@ -1321,23 +1327,33 @@ function flash(text) {
 }
 
 // ─── SCRUBBER ────────────────────────────────────────────────────────────────
+function getScrubPos(e, tr) {
+  const r = tr.getBoundingClientRect();
+  const stage = $('stage');
+  if (stage && stage.classList.contains('mobile-force-landscape')) {
+    return Math.max(0, Math.min(1, (e.clientY - r.top) / (r.height || 1)));
+  }
+  if (stage && stage.classList.contains('mobile-force-portrait')) {
+    return Math.max(0, Math.min(1, (r.bottom - e.clientY) / (r.height || 1)));
+  }
+  return Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
+}
+
 function setupScrubber() {
   const tr = $('scrubTrack'); if (!tr) return;
   let drag = false;
   const seek = e => {
-    const r = tr.getBoundingClientRect();
-    const pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const pos = getScrubPos(e, tr);
     const v = $('mainVideo'); if (v.duration) v.currentTime = pos * v.duration;
   };
   tr.addEventListener('mousedown',  e => { drag = true; seek(e); });
   tr.addEventListener('mousemove',  e => {
     if (drag) seek(e);
-    const r = tr.getBoundingClientRect();
-    const pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const pos = getScrubPos(e, tr);
     const hv = $('scrubHover');
     if (hv) {
       hv.textContent = fmt(pos * ($('mainVideo').duration || 0));
-      hv.style.left = (e.clientX - r.left) + 'px';
+      hv.style.left = (pos * 100) + '%';
       hv.style.display = 'block';
     }
   });
@@ -1350,8 +1366,7 @@ function setupScrubber() {
 
 function onScrubClick(e) {
   const tr = $('scrubTrack'); if (!tr) return;
-  const r = tr.getBoundingClientRect();
-  const pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const pos = getScrubPos(e, tr);
   const v = $('mainVideo'); if (v.duration) v.currentTime = pos * v.duration;
 }
 
@@ -1547,6 +1562,7 @@ function toggleSafeVideoRender() {
       safeRenderRafId = requestAnimationFrame(drawFrame);
     };
     safeRenderRafId = requestAnimationFrame(drawFrame);
+    reapplyActiveFrameMode();
     showHUD('🛡️', 'SAFE sRGB CANVAS RENDER ON');
   } else {
     if (safeRenderRafId) cancelAnimationFrame(safeRenderRafId);
@@ -1561,61 +1577,255 @@ function toggleSafeVideoRender() {
   }
 }
 
-// ─── SCREEN MODES & CUSTOM FRAME RATIO ────────────────────────────────────────
+// ─── SCREEN MODES, CUSTOM FRAME RATIO & MOBILE ORIENTATION ─────────────────────
+const FRAME_RATIO_PRESETS = {
+  '16:9': [16, 9],
+  '21:9': [21, 9],
+  '4:3':  [4, 3],
+  '9:16': [9, 16],
+  '1:1':  [1, 1],
+  'imax': [1.43, 1],
+  '32:9': [32, 9]
+};
+
+const FRAME_FILL_MODES = {
+  'fit':     { objectFit: 'contain', label: 'FIT' },
+  'full':    { objectFit: 'cover',   label: 'FULL' },
+  'fill':    { objectFit: 'cover',   label: 'FULL' },
+  'cover':   { objectFit: 'cover',   label: 'CROP' },
+  'theater': { objectFit: 'cover',   label: 'THEATER' },
+  'stretch': { objectFit: 'fill',    label: 'STRETCH' }
+};
+
+function getVideoTargets() {
+  return [$('mainVideo'), $('safeVideoCanvas')].filter(Boolean);
+}
+
+function getStageContentSize() {
+  const wrap = $('videoWrap');
+  if (!wrap) return { cw: window.innerWidth, ch: window.innerHeight };
+  return {
+    cw: wrap.clientWidth || wrap.getBoundingClientRect().width || window.innerWidth,
+    ch: wrap.clientHeight || wrap.getBoundingClientRect().height || window.innerHeight
+  };
+}
+
+function applyExactFrameRatio(w, h) {
+  const rw = parseFloat(w) || 16;
+  const rh = parseFloat(h) || 9;
+  const ratio = rw / rh;
+  const { cw, ch } = getStageContentSize();
+  let tw = cw;
+  let th = ch;
+  if (cw > 0 && ch > 0) {
+    if (cw / ch > ratio) {
+      th = ch;
+      tw = Math.max(1, Math.round(ch * ratio));
+    } else {
+      tw = cw;
+      th = Math.max(1, Math.round(cw / ratio));
+    }
+  }
+  getVideoTargets().forEach(el => {
+    el.style.width = `${tw}px`;
+    el.style.height = `${th}px`;
+    el.style.maxWidth = '100%';
+    el.style.maxHeight = '100%';
+    el.style.aspectRatio = `${rw} / ${rh}`;
+    el.style.objectFit = 'fill';
+  });
+}
+
+function syncFrameUI(label, activeKey) {
+  const lbl = $('btnMobFrameLbl');
+  if (lbl) lbl.textContent = label;
+  $$('.frame-chip').forEach(el => el.classList.toggle('active', el.dataset.fmode === activeKey));
+}
+
 function setMode(mode) {
-  BP.v.mode = mode;
-  const v = $('mainVideo');
-  if (!v) return;
+  if (mode === 'fill') mode = 'full';
   if (mode === 'mirror') {
-    v.style.transform = v.style.transform.includes('scaleX(-1)') ? '' : 'scaleX(-1)';
+    const scale = BP.v.scale || 1;
+    getVideoTargets().forEach(el => {
+      const mirrored = el.style.transform && el.style.transform.includes('scaleX(-1)');
+      el.style.transform = (!mirrored ? 'scaleX(-1) ' : '') + (scale !== 1 ? `scale(${scale})` : '');
+    });
     flash('🪞 MIRROR');
     return;
   }
-  const modeStyles = {
-    'fit':     { width:'100%', height:'100%', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'' },
-    'cover':   { width:'100%', height:'100%', maxWidth:'100%', maxHeight:'100%', objectFit:'cover',   aspectRatio:'' },
-    'theater': { width:'100%', height:'100%', maxWidth:'100%', maxHeight:'100%', objectFit:'cover',   aspectRatio:'' },
-    'stretch': { width:'100%', height:'100%', maxWidth:'100%', maxHeight:'100%', objectFit:'fill',    aspectRatio:'' },
-    '16:9':    { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'16/9' },
-    '21:9':    { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'21/9' },
-    'imax':    { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'1.43/1' },
-    '9:16':    { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'9/16' },
-    '1:1':     { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'1/1' },
-    '32:9':    { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'32/9' },
-    '4:3':     { width:'auto', height:'auto', maxWidth:'100%', maxHeight:'100%', objectFit:'contain', aspectRatio:'4/3' }
-  };
-  if (modeStyles[mode]) {
-    const s = modeStyles[mode];
-    v.style.width = s.width;
-    v.style.height = s.height;
-    v.style.maxWidth = s.maxWidth;
-    v.style.maxHeight = s.maxHeight;
-    v.style.objectFit = s.objectFit;
-    v.style.aspectRatio = s.aspectRatio;
+
+  BP.v.mode = mode;
+  BP.v.customRatio = null;
+
+  if (FRAME_FILL_MODES[mode]) {
+    const cfg = FRAME_FILL_MODES[mode];
+    getVideoTargets().forEach(el => {
+      el.style.width = '100%';
+      el.style.height = '100%';
+      el.style.maxWidth = '100%';
+      el.style.maxHeight = '100%';
+      el.style.aspectRatio = '';
+      el.style.objectFit = cfg.objectFit;
+    });
+    syncFrameUI(cfg.label, mode);
+    showHUD('📐', cfg.label + ' SCREEN');
+  } else if (FRAME_RATIO_PRESETS[mode]) {
+    const [rw, rh] = FRAME_RATIO_PRESETS[mode];
+    applyExactFrameRatio(rw, rh);
+    syncFrameUI(mode.toUpperCase(), mode);
+    showHUD('📐', mode.toUpperCase() + ' RATIO');
   }
-  try { localStorage.setItem('bp_aspect_ratio', mode); } catch(e) {}
+
+  try { localStorage.setItem('bp_aspect_ratio', mode); } catch (e) {}
   flash('📐 ' + mode.toUpperCase());
 }
 
 // User Custom Frame Ratio & Zoom Scale (Strictly Conforming Frame Ratio)
 function setCustomRatio(w, h) {
-  if (!w || !h) {
-    w = parseFloat($('cwW')?.value) || parseFloat($('qspRatioW')?.value) || 16;
-    h = parseFloat($('cwH')?.value) || parseFloat($('qspRatioH')?.value) || 9;
-  }
-  const v = $('mainVideo');
-  if (!v) return;
+  w = parseFloat(w) || parseFloat($('mobRatioW')?.value) || parseFloat($('cwW')?.value) || parseFloat($('qspRatioW')?.value) || 16;
+  h = parseFloat(h) || parseFloat($('mobRatioH')?.value) || parseFloat($('cwH')?.value) || parseFloat($('qspRatioH')?.value) || 9;
+  w = Math.max(0.1, w);
+  h = Math.max(0.1, h);
 
-  v.style.width = '100%';
-  v.style.height = '100%';
-  v.style.maxWidth = '100%';
-  v.style.maxHeight = '100%';
-  v.style.aspectRatio = `${w}/${h}`;
-  v.style.objectFit = 'fill';
+  BP.v.mode = 'custom';
+  BP.v.customRatio = { w, h };
+  applyExactFrameRatio(w, h);
 
-  try { localStorage.setItem('bp_aspect_ratio', `${w}/${h}`); } catch(e) {}
-  flash(`📐 ${w}:${h} Custom Ratio Applied`);
+  ['cwW', 'qspRatioW', 'mobRatioW'].forEach(id => { if ($(id)) $(id).value = w; });
+  ['cwH', 'qspRatioH', 'mobRatioH'].forEach(id => { if ($(id)) $(id).value = h; });
+
+  const label = `${w}:${h}`;
+  syncFrameUI(label, label);
+
+  try { localStorage.setItem('bp_aspect_ratio', `${w}/${h}`); } catch (e) {}
+  showHUD('📐', `CUSTOM ${label}`);
+  flash(`📐 ${label} Custom Ratio Applied`);
   closeM('mScreenModes');
+}
+
+function reapplyActiveFrameMode() {
+  if (BP.v.mode === 'custom' && BP.v.customRatio) {
+    applyExactFrameRatio(BP.v.customRatio.w, BP.v.customRatio.h);
+  } else if (FRAME_RATIO_PRESETS[BP.v.mode]) {
+    const [rw, rh] = FRAME_RATIO_PRESETS[BP.v.mode];
+    applyExactFrameRatio(rw, rh);
+  }
+}
+
+const MOBILE_FRAME_CYCLE = ['fit', 'full', 'stretch', '16:9', '21:9', '4:3', '9:16'];
+
+function cycleMobileFrameMode() {
+  const curIdx = MOBILE_FRAME_CYCLE.indexOf(BP.v.mode);
+  const nextMode = MOBILE_FRAME_CYCLE[(curIdx + 1) % MOBILE_FRAME_CYCLE.length];
+  setMode(nextMode);
+}
+
+function closeMobFrameSheet() {
+  const sheet = $('mobFrameSheet');
+  if (sheet) sheet.classList.add('hidden');
+}
+
+function toggleMobileFrameSheet() {
+  if (BP.screenLocked) { showLockedHint(); return; }
+  const qsp = $('quickSettingsPop');
+  if (qsp) qsp.classList.add('hidden');
+  const sheet = $('mobFrameSheet');
+  if (sheet) sheet.classList.toggle('hidden');
+}
+
+let oriSeq = 0;
+
+async function setScreenOrientation(mode) {
+  if (!['auto', 'portrait', 'landscape'].includes(mode)) mode = 'auto';
+  const seq = ++oriSeq;
+  BP.v.orientation = mode;
+  try { localStorage.setItem('bp_orientation', mode); } catch (e) {}
+
+  $$('.ori-btn').forEach(b => b.classList.toggle('active', b.dataset.ori === mode));
+  const rotBtn = $('btnMobRotate');
+  if (rotBtn) {
+    rotBtn.classList.toggle('active', mode !== 'auto');
+    rotBtn.textContent = mode === 'portrait' ? '📱' : mode === 'landscape' ? '📲' : '🔄';
+  }
+
+  const stage = $('stage');
+  if (stage) stage.classList.remove('mobile-force-landscape', 'mobile-force-portrait');
+
+  const applyCssFallback = () => {
+    if (!stage || seq !== oriSeq) return;
+    const isPhysPortrait = window.innerHeight >= window.innerWidth;
+    stage.classList.remove('mobile-force-landscape', 'mobile-force-portrait');
+    if (mode === 'landscape' && isPhysPortrait) {
+      stage.classList.add('mobile-force-landscape');
+    } else if (mode === 'portrait' && !isPhysPortrait) {
+      stage.classList.add('mobile-force-portrait');
+    }
+    requestAnimationFrame(() => reapplyActiveFrameMode());
+  };
+
+  if (mode === 'auto') {
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        screen.orientation.unlock();
+      }
+    } catch (e) {}
+    showHUD('🔄', 'AUTO ORIENTATION');
+    requestAnimationFrame(() => reapplyActiveFrameMode());
+    return;
+  }
+
+  let lockedNatively = false;
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      await screen.orientation.lock(mode === 'landscape' ? 'landscape-primary' : 'portrait-primary');
+      lockedNatively = true;
+    }
+  } catch (e) {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        await screen.orientation.lock(mode);
+        lockedNatively = true;
+      }
+    } catch (e2) {
+      lockedNatively = false;
+    }
+  }
+
+  if (seq !== oriSeq) return;
+  if (!lockedNatively) {
+    applyCssFallback();
+  } else {
+    setTimeout(() => {
+      if (seq !== oriSeq) return;
+      const nowPortrait = window.innerHeight >= window.innerWidth;
+      if ((mode === 'landscape' && nowPortrait) || (mode === 'portrait' && !nowPortrait)) {
+        applyCssFallback();
+      } else {
+        reapplyActiveFrameMode();
+      }
+    }, 120);
+  }
+  showHUD(mode === 'landscape' ? '📲' : '📱', mode.toUpperCase() + ' MODE');
+}
+
+function toggleMobileOrientation() {
+  const cur = BP.v.orientation || 'auto';
+  const isCurrentlyLandscape = cur === 'landscape' || (cur === 'auto' && window.innerWidth > window.innerHeight);
+  setScreenOrientation(isCurrentlyLandscape ? 'portrait' : 'landscape');
+}
+
+function setupFrameResizeSync() {
+  const onResize = () => {
+    const stage = $('stage');
+    if (stage && BP.v.orientation && BP.v.orientation !== 'auto') {
+      const isPhysPortrait = window.innerHeight >= window.innerWidth;
+      stage.classList.toggle('mobile-force-landscape', BP.v.orientation === 'landscape' && isPhysPortrait);
+      stage.classList.toggle('mobile-force-portrait', BP.v.orientation === 'portrait' && !isPhysPortrait);
+    }
+    requestAnimationFrame(() => reapplyActiveFrameMode());
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('orientationchange', onResize, { passive: true });
 }
 
 function setVideoScale(val) {
@@ -2988,14 +3198,35 @@ function renderGenreSidebar() {
   ).join('');
 }
 
-// ─── CLICK OVERLAY ───────────────────────────────────────────────────────────
+// ─── CLICK OVERLAY & MOBILE SWIPE GESTURES ────────────────────────────────────
 function setupClickOverlay() {
   const co = $('clickOverlay'); if (!co) return;
   let clickTimer = null, lastTap = 0;
+  let tStart = null;
+
+  const getNormStagePos = pt => {
+    const stage = $('stage') || co;
+    const r = stage.getBoundingClientRect();
+    const w = r.width || 1, h = r.height || 1;
+    if (stage.classList.contains('mobile-force-landscape')) {
+      return { nx: (pt.clientY - r.top) / h, ny: (r.right - pt.clientX) / w };
+    }
+    if (stage.classList.contains('mobile-force-portrait')) {
+      return { nx: (r.bottom - pt.clientY) / h, ny: (pt.clientX - r.left) / w };
+    }
+    return { nx: (pt.clientX - r.left) / w, ny: (pt.clientY - r.top) / h };
+  };
 
   co.addEventListener('click', () => {
     if (BP.screenLocked) {
       showLockedHint();
+      return;
+    }
+    const qsp = $('quickSettingsPop');
+    const sheet = $('mobFrameSheet');
+    if ((sheet && !sheet.classList.contains('hidden')) || (qsp && !qsp.classList.contains('hidden'))) {
+      closeMobFrameSheet();
+      if (qsp) qsp.classList.add('hidden');
       return;
     }
     const now = Date.now();
@@ -3006,16 +3237,81 @@ function setupClickOverlay() {
     clickTimer = setTimeout(() => { lastTap = 0; togglePlay(); }, 200);
   });
 
+  co.addEventListener('touchstart', e => {
+    if (BP.screenLocked || e.touches.length !== 1) { tStart = null; return; }
+    const v = $('mainVideo');
+    tStart = {
+      norm: getNormStagePos(e.touches[0]),
+      time: v ? (v.currentTime || 0) : 0,
+      bright: BP.v.bright || 100,
+      vol: typeof BP.a.vol === 'number' ? BP.a.vol : 1,
+      mode: null,
+      moved: false
+    };
+  }, { passive: true });
+
+  co.addEventListener('touchmove', e => {
+    if (BP.screenLocked || !tStart || e.touches.length !== 1) return;
+    const cur = getNormStagePos(e.touches[0]);
+    const { cw, ch } = getStageContentSize();
+    const dx = (cur.nx - tStart.norm.nx) * (cw || 360);
+    const dy = (cur.ny - tStart.norm.ny) * (ch || 360);
+
+    if (!tStart.mode && Math.hypot(dx, dy) > 16) {
+      tStart.moved = true;
+      tStart.mode = Math.abs(dx) > Math.abs(dy) ? 'seek' : (tStart.norm.nx < 0.5 ? 'bright' : 'vol');
+    }
+    if (!tStart.mode) return;
+    e.preventDefault();
+
+    if (tStart.mode === 'seek') {
+      const v = $('mainVideo');
+      if (v && v.duration) {
+        const deltaS = Math.round((dx / Math.max(200, cw)) * 90);
+        v.currentTime = Math.max(0, Math.min(v.duration, tStart.time + deltaS));
+        showHUD(deltaS >= 0 ? '⏩' : '⏪', `${deltaS >= 0 ? '+' : ''}${deltaS}s`);
+      }
+    } else if (tStart.mode === 'bright') {
+      const nextB = Math.round(tStart.bright - (dy / Math.max(200, ch)) * 160);
+      setBrightness(nextB);
+    } else if (tStart.mode === 'vol') {
+      const range = tStart.vol > 2 ? 15 : 2.5;
+      const nextV = Math.max(0, Math.min(50, +(tStart.vol - (dy / Math.max(200, ch)) * range).toFixed(2)));
+      setVol(nextV);
+      showHUD(nextV === 0 ? '🔇' : '🔊', Math.round(nextV * 100) + (nextV > 1 ? '% BOOST' : '%'));
+    }
+  }, { passive: false });
+
   co.addEventListener('touchend', e => {
     if (BP.screenLocked) {
       e.preventDefault();
       showLockedHint();
+      tStart = null;
+      return;
+    }
+    if (tStart && tStart.moved) {
+      e.preventDefault();
+      tStart = null;
       return;
     }
     e.preventDefault();
+    const sheet = $('mobFrameSheet');
+    const qsp = $('quickSettingsPop');
+    if ((sheet && !sheet.classList.contains('hidden')) || (qsp && !qsp.classList.contains('hidden'))) {
+      closeMobFrameSheet();
+      if (qsp) qsp.classList.add('hidden');
+      tStart = null;
+      return;
+    }
+    const nx = tStart ? tStart.norm.nx : 0.5;
+    tStart = null;
     const now = Date.now();
-    if (now - lastTap < 300) {
-      clearTimeout(clickTimer); lastTap = 0; toggleFullscreen(); return;
+    if (now - lastTap < 280) {
+      clearTimeout(clickTimer); lastTap = 0;
+      if (nx < 0.3) seekBy(-10);
+      else if (nx > 0.7) seekBy(10);
+      else toggleFullscreen();
+      return;
     }
     lastTap = now;
     clickTimer = setTimeout(() => { lastTap = 0; togglePlay(); }, 200);
@@ -3324,6 +3620,7 @@ async function boot() {
   setupOrbit();
   setupClickOverlay();
   setupAutoHideControls();
+  setupFrameResizeSync();
   applySubStyle();
   setupSubtitleDrag();
   buildShapes();
