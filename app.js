@@ -543,7 +543,7 @@ function toggleScreenLock() {
     if (ctrls) { ctrls.style.display = 'none'; ctrls.style.opacity = '0'; ctrls.style.pointerEvents = 'none'; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.add('active'); }
-    if (btnMobLock) { btnMobLock.textContent = '🔒'; btnMobLock.classList.add('active'); }
+    if (btnMobLock) btnMobLock.classList.add('active');
     flash('🔒 FULL-FRAME LOCK ON — Tap or Press L to Unlock');
   } else {
     document.body.classList.remove('screen-locked');
@@ -552,7 +552,7 @@ function toggleScreenLock() {
     if (ctrls) { ctrls.style.display = ''; ctrls.style.opacity = ''; ctrls.style.pointerEvents = ''; }
     if (floatBtn) floatBtn.classList.add('hidden');
     if (btnLock) { btnLock.textContent = '🔒'; btnLock.classList.remove('active'); }
-    if (btnMobLock) { btnMobLock.textContent = '🔒'; btnMobLock.classList.remove('active'); }
+    if (btnMobLock) btnMobLock.classList.remove('active');
     clearTimeout(lockHintTimer);
     flash('🔓 SCREEN UNLOCKED — Controls Restored');
   }
@@ -1287,9 +1287,12 @@ function togglePlay() {
 }
 
 function setPlayIcon(paused) {
-  const icon = paused ? '▶' : '⏸';
-  if ($('playIcon')) $('playIcon').textContent = icon;
-  if ($('mobPlayIcon')) $('mobPlayIcon').textContent = icon;
+  if ($('playIcon')) $('playIcon').textContent = paused ? '▶' : '⏸';
+  if ($('mobPlayIcon')) {
+    $('mobPlayIcon').innerHTML = paused
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"></polygon></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
+  }
 }
 
 function stopPlayback() {
@@ -1642,7 +1645,43 @@ function syncFrameUI(label, activeKey) {
   $$('.frame-chip').forEach(el => el.classList.toggle('active', el.dataset.fmode === activeKey));
 }
 
-function setMode(mode) {
+function isMobileUi() {
+  return window.innerWidth <= 900 || window.innerHeight <= 560;
+}
+
+async function enterImmersiveFullscreen() {
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+  if (isFs) return true;
+  const stage = $('stage') || document.documentElement;
+  try {
+    if (stage.requestFullscreen) {
+      try {
+        await stage.requestFullscreen({ navigationUI: 'hide' });
+      } catch {
+        await stage.requestFullscreen();
+      }
+      setTimeout(() => reapplyActiveFrameMode(), 150);
+      return true;
+    }
+    if (stage.webkitRequestFullscreen) {
+      stage.webkitRequestFullscreen();
+      setTimeout(() => reapplyActiveFrameMode(), 150);
+      return true;
+    }
+    if (stage.mozRequestFullScreen) {
+      stage.mozRequestFullScreen();
+      return true;
+    }
+    const vid = $('mainVideo');
+    if (vid && typeof vid.webkitEnterFullscreen === 'function') {
+      vid.webkitEnterFullscreen();
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function setMode(mode, keepWindowed = false) {
   if (mode === 'fill') mode = 'full';
   if (mode === 'mirror') {
     const scale = BP.v.scale || 1;
@@ -1652,6 +1691,10 @@ function setMode(mode) {
     });
     flash('🪞 MIRROR');
     return;
+  }
+
+  if (isMobileUi() && !keepWindowed) {
+    enterImmersiveFullscreen();
   }
 
   BP.v.mode = mode;
@@ -1686,6 +1729,10 @@ function setCustomRatio(w, h) {
   h = parseFloat(h) || parseFloat($('mobRatioH')?.value) || parseFloat($('cwH')?.value) || parseFloat($('qspRatioH')?.value) || 9;
   w = Math.max(0.1, w);
   h = Math.max(0.1, h);
+
+  if (isMobileUi()) {
+    enterImmersiveFullscreen();
+  }
 
   BP.v.mode = 'custom';
   BP.v.customRatio = { w, h };
@@ -1745,7 +1792,6 @@ async function setScreenOrientation(mode) {
   const rotBtn = $('btnMobRotate');
   if (rotBtn) {
     rotBtn.classList.toggle('active', mode !== 'auto');
-    rotBtn.textContent = mode === 'portrait' ? '📱' : mode === 'landscape' ? '📲' : '🔄';
   }
 
   const stage = $('stage');
@@ -1772,6 +1818,11 @@ async function setScreenOrientation(mode) {
     showHUD('🔄', 'AUTO ORIENTATION');
     requestAnimationFrame(() => reapplyActiveFrameMode());
     return;
+  }
+
+  // Enter true fullscreen first on mobile so browser hides URL bar & allows screen.orientation.lock()
+  if (isMobileUi()) {
+    await enterImmersiveFullscreen();
   }
 
   let lockedNatively = false;
@@ -1803,7 +1854,7 @@ async function setScreenOrientation(mode) {
       } else {
         reapplyActiveFrameMode();
       }
-    }, 120);
+    }, 150);
   }
   showHUD(mode === 'landscape' ? '📲' : '📱', mode.toUpperCase() + ' MODE');
 }
@@ -1843,15 +1894,7 @@ function setVideoScale(val) {
 function toggleFullscreen() {
   const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
   if (!isFs) {
-    // Request fullscreen on stage so BOTH video and controls/duration are present!
-    const stage = $('stage') || document.documentElement;
-    if (stage.requestFullscreen) {
-      stage.requestFullscreen().catch(() => {});
-    } else if (stage.webkitRequestFullscreen) {
-      stage.webkitRequestFullscreen();
-    } else if (stage.mozRequestFullScreen) {
-      stage.mozRequestFullScreen();
-    }
+    enterImmersiveFullscreen();
   } else {
     if (document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -3634,6 +3677,11 @@ async function boot() {
     const sh = $('shell');
     if (sh) sh.classList.add('sidebar-hidden');
   }
+  // Start with Playlist drawer collapsed on phone/tablet so full stage height is usable immediately
+  if (isMobileUi()) {
+    const pp = $('playlistPanel');
+    if (pp) pp.classList.add('collapsed');
+  }
 
   loadGenreLists();
   buildSubFonts();
@@ -3731,6 +3779,7 @@ function setupAutoHideControls() {
     const isFs = !!document.fullscreenElement;
     const fsIcon = $('fsIcon');
     if (fsIcon) fsIcon.textContent = isFs ? '⛶' : '⛶';
+    setTimeout(() => reapplyActiveFrameMode(), 80);
   });
 }
 

@@ -1732,11 +1732,18 @@ select option { background: var(--bg3) !important; color: var(--text) !important
     width: 28px; height: 28px; min-width: 28px; min-height: 28px;
   }
 
-  /* Playlist full width drawer on phone */
+  /* Playlist overlay drawer on phone (never crushes video height) */
   #playlistPanel {
-    width: 100% !important;
+    position: fixed;
+    top: var(--header-h);
+    right: 0;
+    bottom: 0;
+    width: min(88vw, 320px) !important;
     max-width: 100vw;
+    z-index: 260;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.85);
   }
+  #playlistPanel.collapsed { display: none !important; }
 
   /* Modals on mobile portrait */
   .modal {
@@ -1772,7 +1779,7 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   .hdr-upload-label { display: none; }
   .hdr-logo-text { font-size: 9.5px; letter-spacing: 0.7px; }
   .hdr-btn { min-width: 28px; height: 28px; padding: 4px; }
-  .hdr-btn-upload { height: 28px; padding: 4px 8px; }
+  .hdr-btn-upload { min-width: 28px; width: 28px; height: 28px; padding: 0; }
   .hdr-avatar { width: 26px; height: 26px; min-width: 26px; min-height: 26px; }
 }
 
@@ -1934,22 +1941,29 @@ select option { background: var(--bg3) !important; color: var(--text) !important
    Desktop (>768px & >560px height) keeps #ctrlRow completely intact.
    ================================================================ */
 @media (max-width: 768px), (max-height: 560px) and (orientation: landscape) {
-  /* Hide desktop toolbar row and show mobile-only overlay bar */
+  /* Hide desktop toolbar row and show symmetric mobile cinema grid */
   #ctrlRow { display: none !important; }
   #mobCtrlRow {
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     width: 100%;
-    gap: 8px;
+    gap: 6px;
     padding-top: 2px;
   }
 
-  .mob-grp-left,
-  .mob-grp-right {
+  .mob-grp-left {
+    justify-self: start;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .mob-grp-right {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 5px;
     flex-shrink: 0;
   }
 
@@ -1958,59 +1972,72 @@ select option { background: var(--bg3) !important; color: var(--text) !important
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-width: 34px;
-    height: 34px;
-    padding: 0 7px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
     border-radius: 9px;
     color: #f8fafc;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 13px;
     transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
   }
+  .mob-btn svg { display: block; flex-shrink: 0; }
   .mob-btn:active { transform: scale(0.93); }
   .mob-btn.active {
     background: rgba(6, 182, 212, 0.24);
     border-color: var(--ac);
-    color: #fff;
-  }
-
-  .mob-frame-btn {
-    padding: 0 9px;
-    font-size: 12px;
-  }
-  .mob-frame-btn .mf-ic { font-size: 13px; }
-  .mob-frame-btn .mf-lbl {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    font-family: var(--mono);
     color: var(--ac);
   }
 
-  .mob-more-btn {
-    font-size: 13px;
-    letter-spacing: 1px;
+  .mob-frame-btn {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .mob-frame-btn .mf-ic { flex-shrink: 0; }
+  .mob-frame-btn .mf-lbl {
+    font-size: 9.5px;
     font-weight: 800;
+    letter-spacing: 0.4px;
+    font-family: var(--mono);
+    color: var(--ac);
+    max-width: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1;
   }
 
   .mob-play-circle {
+    justify-self: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.92);
+    border: 2px solid rgba(255, 255, 255, 0.94);
     background: rgba(0, 0, 0, 0.48);
     color: #fff;
-    font-size: 17px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(8px);
-    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.15s ease, border-color 0.2s ease;
   }
+  .mob-play-circle svg { display: block; }
   .mob-play-circle:active { transform: scale(0.92); border-color: var(--ac); }
+
+  /* Keep playlist collapsed as overlay drawer on mobile landscape too */
+  #playlistPanel {
+    position: fixed;
+    top: var(--header-h);
+    right: 0;
+    bottom: 0;
+    width: min(88vw, 320px) !important;
+    z-index: 260;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.85);
+  }
+  #playlistPanel.collapsed { display: none !important; }
 
   /* Edge-to-edge dark gradient overlay at bottom of video stage */
   #stage { position: relative !important; }
@@ -2036,7 +2063,7 @@ select option { background: var(--bg3) !important; color: var(--text) !important
     border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    padding: 22px 14px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 20px 14px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
     gap: 7px !important;
   }
 
@@ -2051,11 +2078,11 @@ select option { background: var(--bg3) !important; color: var(--text) !important
     pointer-events: none !important;
   }
 
-  /* Native mobile scrubber bar with timestamps pinned above ends */
+  /* Native mobile scrubber bar with timestamps cleanly above thumb & ends */
   #scrubWrap {
     position: relative;
     width: 100%;
-    padding-top: 17px;
+    padding-top: 22px;
     gap: 0;
   }
   #scrubTime {
@@ -2117,11 +2144,11 @@ select option { background: var(--bg3) !important; color: var(--text) !important
 }
 #stage.mobile-force-landscape #mobCtrlRow,
 #stage.mobile-force-portrait #mobCtrlRow {
-  display: flex !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   width: 100%;
-  gap: 8px;
+  gap: 6px;
 }
 #stage.mobile-force-landscape #controls,
 #stage.mobile-force-portrait #controls {
@@ -2134,7 +2161,11 @@ select option { background: var(--bg3) !important; color: var(--text) !important
   height: auto !important;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.62) 64%, rgba(0, 0, 0, 0) 100%) !important;
   border: none !important;
-  padding: 20px 14px 10px !important;
+  padding: 20px 18px 12px !important;
+}
+#stage.mobile-force-landscape #scrubWrap,
+#stage.mobile-force-portrait #scrubWrap {
+  padding-top: 22px;
 }
 
 /* ================================================================

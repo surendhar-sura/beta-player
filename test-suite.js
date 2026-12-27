@@ -34,7 +34,7 @@ const iconSvg   = fs.readFileSync(path.join(__dirname, 'icons', 'icon.svg'), 'ut
 assert(indexHtml.length > 50000, 'index.html is complete and well-formed');
 assert(stylesCss.length > 50000, 'styles.css is complete and well-formed');
 assert(appJs.length > 80000, 'app.js is complete and well-formed');
-assert(swJs.includes('beta-player-offline-v3.8'), 'Service Worker bumped to v3.8 with Network-First updates');
+assert(swJs.includes('beta-player-offline-v3.9'), 'Service Worker bumped to v3.9 with Network-First updates');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'avatar.png')), 'icons/avatar.png profile photo exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon.svg')), 'icons/icon.svg exists');
 assert(fs.existsSync(path.join(__dirname, 'icons', 'icon-192.png')), 'icons/icon-192.png exists');
@@ -120,6 +120,8 @@ assert(stylesCss.includes('#mobCtrlRow { display: none; }') && stylesCss.include
 assert(stylesCss.includes('#stage.mobile-force-landscape') && stylesCss.includes('#stage.mobile-force-portrait'), 'styles.css provides software CSS rotation fallback for portrait & landscape');
 assert(appJs.includes('async function setScreenOrientation') && appJs.includes('function toggleMobileOrientation') && appJs.includes('function cycleMobileFrameMode'), 'app.js implements orientation lock/fallback, one-tap rotate, and Fit/Full/Custom frame cycling');
 assert(appJs.includes("'full':") && appJs.includes("'fit':") && appJs.includes("'stretch':"), 'setMode supports Fit, Full Screen, Stretch, and custom ratios uniformly');
+assert(appJs.includes('enterImmersiveFullscreen') && appJs.includes("navigationUI: 'hide'"), 'Mobile Fit/Full/Orientation requests immersive fullscreen with navigationUI hide to hide browser URL bar');
+assert(stylesCss.includes('grid-template-columns: 1fr auto 1fr'), 'Mobile control bar uses symmetric CSS Grid so Play button stays dead-center');
 
 console.log('\n========================================================');
 console.log(`📊 RESULTS: ${passed} PASSED, ${failures} FAILED`);

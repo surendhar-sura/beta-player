@@ -1,7 +1,7 @@
 /* ================================================================
    BETA PLAYER — Service Worker (100% Offline PWA & Instant Updates)
    ================================================================ */
-const CACHE_NAME = 'beta-player-offline-v3.8';
+const CACHE_NAME = 'beta-player-offline-v3.9';
 const CORE_ASSETS = [
   './',
   './index.html',

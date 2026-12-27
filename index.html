@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Amatic+SC:wght@700&family=Anton&family=Arimo:wght@400;700&family=Audiowide&family=Bangers&family=Barlow:wght@400;700&family=Bebas+Neue&family=Black+Ops+One&family=Bodoni+Moda:wght@600&family=Bungee&family=Cabin:wght@400;700&family=Caveat:wght@700&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;800&family=Comfortaa:wght@600&family=Cormorant+Garamond:wght@600&family=Cousine&family=Crimson+Text:wght@600&family=DM+Sans:wght@500;700&family=Dancing+Script:wght@700&family=EB+Garamond:wght@600&family=Electrolize&family=Exo+2:wght@500;700&family=Figtree:wght@500;700&family=Fira+Code:wght@500;700&family=Fredoka:wght@600&family=Great+Vibes&family=Heebo:wght@500;700&family=IBM+Plex+Mono:wght@500&family=Inconsolata:wght@600&family=Indie+Flower&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Josefin+Sans:wght@500;700&family=Jost:wght@500;700&family=Jura:wght@600&family=Karla:wght@500;700&family=Kaushan+Script&family=Lato:wght@400;700&family=Lexend:wght@500;700&family=Libre+Baskerville:wght@700&family=Lilita+One&family=Lobster&family=Lora:wght@600&family=Manrope:wght@500;700&family=Merriweather:wght@400;700&family=Michroma&family=Montserrat:wght@400;700&family=Mulish:wght@500;700&family=Nunito:wght@500;700&family=Open+Sans:wght@400;700&family=Orbitron:wght@600;800;900&family=Oswald:wght@500;700&family=Outfit:wght@500;700&family=Oxanium:wght@600;800&family=PT+Serif:wght@700&family=Pacifico&family=Patrick+Hand&family=Permanent+Marker&family=Playfair+Display:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700&family=Poppins:wght@400;600;700&family=Press+Start+2P&family=Quicksand:wght@600;700&family=Rajdhani:wght@600;700&family=Raleway:wght@500;700&family=Righteous&family=Roboto:wght@400;700&family=Rubik:wght@500;700&family=Russo+One&family=Sacramento&family=Saira:wght@600;700&family=Satisfy&family=Shadows+Into+Light&family=Silkscreen&family=Source+Code+Pro:wght@600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&family=Syncopate:wght@700&family=Syne:wght@700;800&family=Teko:wght@600;700&family=Titan+One&family=Ubuntu:wght@500;700&family=Work+Sans:wght@500;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=3.8">
+  <link rel="stylesheet" href="styles.css?v=3.9">
 </head>
 <body>
 
@@ -548,25 +548,59 @@
           </button>
         </div>
 
-        <!-- Mobile-Only Cinema Bar (Portrait & Landscape, inspired by native Android/MX player) -->
+        <!-- Mobile-Only Cinema Bar (Portrait & Landscape, clean white vector icons) -->
         <div id="mobCtrlRow">
           <div class="mob-grp-left">
-            <button class="mob-btn" onclick="openM('mSubtitle')" title="Subtitles & Audio">💬</button>
-            <button class="mob-btn" id="btnMobRotate" onclick="toggleMobileOrientation()" title="Portrait / Landscape Rotate">🔄</button>
-            <button class="mob-btn" id="btnMobLock" onclick="toggleScreenLock()" title="Lock Screen">🔒</button>
+            <button class="mob-btn" id="btnMobSubs" onclick="openM('mSubtitle')" title="Subtitles & Audio">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+                <path d="M7 15h4M13 15h4M7 11h10"></path>
+              </svg>
+            </button>
+            <button class="mob-btn" id="btnMobRotate" onclick="toggleMobileOrientation()" title="Portrait / Landscape Rotate">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L11 15l-4 1 1-4 8.5-8.5z" style="display:none"></path>
+                <rect x="6" y="4" width="9" height="15" rx="2" transform="rotate(-15 10.5 11.5)"></rect>
+                <path d="M18.5 7A6.5 6.5 0 0 1 20 13.5M17.5 17a6.5 6.5 0 0 1-5 2"></path>
+                <polyline points="20 4 20.5 7.5 17 7"></polyline>
+              </svg>
+            </button>
+            <button class="mob-btn" id="btnMobLock" onclick="toggleScreenLock()" title="Lock Screen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              </svg>
+            </button>
           </div>
 
           <button class="mob-play-circle" id="btnPlayMob" onclick="togglePlay()" title="Play / Pause">
-            <span id="mobPlayIcon">▶</span>
+            <span id="mobPlayIcon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7,4 20,12 7,20"></polygon>
+              </svg>
+            </span>
           </button>
 
           <div class="mob-grp-right">
             <button class="mob-btn mob-frame-btn" id="btnMobFrame" onclick="cycleMobileFrameMode()" title="Screen Frame (Fit / Full / Custom)">
-              <span class="mf-ic">📐</span>
+              <svg class="mf-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <path d="M7 9h3v3M17 15h-3v-3"></path>
+              </svg>
               <span id="btnMobFrameLbl" class="mf-lbl">FIT</span>
             </button>
-            <button class="mob-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
-            <button class="mob-btn mob-more-btn" onclick="toggleMobileFrameSheet()" title="Orientation & Custom Frame Ratio">•••</button>
+            <button class="mob-btn" id="btnMobFs" onclick="toggleFullscreen()" title="Fullscreen">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+              </svg>
+            </button>
+            <button class="mob-btn mob-more-btn" id="btnMobMore" onclick="toggleMobileFrameSheet()" title="Orientation & Custom Frame Ratio">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="19" cy="12" r="2"></circle>
+              </svg>
+            </button>
           </div>
         </div>
       </div><!-- end controls -->
@@ -1659,6 +1693,6 @@
   <kbd id="bpTipKbd" class="bp-tip-kbd"></kbd>
 </div>
 
-<script src="app.js?v=3.8" charset="utf-8"></script>
+<script src="app.js?v=3.9" charset="utf-8"></script>
 </body>
 </html>
